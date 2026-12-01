@@ -87,27 +87,27 @@ jobs:
           if not target:
               raise SystemExit("Could not find iOS App Info.plist")
           text = target.read_text(encoding="utf-8")
+          ats = (
+              "\t<key>NSAppTransportSecurity</key>\n"
+              "\t<dict>\n"
+              "\t\t<key>NSAllowsArbitraryLoads</key>\n"
+              "\t\t<true/>\n"
+              "\t</dict>\n"
+          )
           if "NSAppTransportSecurity" not in text:
-              snippet = """	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsArbitraryLoads</key>
-		<true/>
-	</dict>
-"""
-              text = text.replace("</dict>\n</plist>", snippet + "</dict>\n</plist>", 1)
+              text = text.replace("</dict>\n</plist>", ats + "</dict>\n</plist>", 1)
               target.write_text(text, encoding="utf-8")
               print(f"Added NSAllowsArbitraryLoads to {target}")
+          elif "NSAllowsArbitraryLoads" not in text:
+              text = text.replace(
+                  "<key>NSAppTransportSecurity</key>\n\t<dict>",
+                  "<key>NSAppTransportSecurity</key>\n\t<dict>\n\t\t<key>NSAllowsArbitraryLoads</key>\n\t\t<true/>",
+                  1,
+              )
+              target.write_text(text, encoding="utf-8")
+              print(f"Inserted NSAllowsArbitraryLoads into {target}")
           else:
-              if "NSAllowsArbitraryLoads" not in text:
-                  text = text.replace(
-                      "<key>NSAppTransportSecurity</key>\n\t<dict>",
-                      "<key>NSAppTransportSecurity</key>\n\t<dict>\n\t\t<key>NSAllowsArbitraryLoads</key>\n\t\t<true/>",
-                      1,
-                  )
-                  target.write_text(text, encoding="utf-8")
-                  print(f"Inserted NSAllowsArbitraryLoads into {target}")
-              else:
-                  print(f"ATS already present in {target}")
+              print(f"ATS already present in {target}")
           PY
 
       - name: Build unsigned Release .app

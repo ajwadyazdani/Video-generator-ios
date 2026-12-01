@@ -17,7 +17,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Application code.
 COPY . .
 
-# server.py binds 0.0.0.0:8765 (Web UI + REST + WebSocket).
+# server.py binds 0.0.0.0 and uses $PORT if set (Render sets this), else 8765.
 EXPOSE 8765
 
 CMD ["python", "server.py"]

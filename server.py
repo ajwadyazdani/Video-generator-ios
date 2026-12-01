@@ -13,6 +13,8 @@ resume 端点根据 task_type 自动选择对应的 Pipeline。
 
 import asyncio
 import base64
+import hashlib
+import hmac
 import json
 import logging
 import os
@@ -31,6 +33,9 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, F
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import Request
+from starlette.responses import JSONResponse as StarletteJSONResponse
 
 from core.config import get_api_key, set_api_key, delete_api_key, get_api_key_source, get_working_dir, AVAILABLE_VOICES, DURATION_FRAME_MAP, get_workspaces, add_workspace, remove_workspace, set_active_workspace, get_active_workspace, REGRESSION_WORKING_DIR_ENV, get_watermark_config, set_watermark_config, WATERMARK_PROMO_TEXT_ZH, WATERMARK_PROMO_TEXT_EN
 from core.pipelines import (
@@ -224,6 +229,49 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Agnes Video Generator", lifespan=lifespan)
 
+
+def _required_access_token() -> str:
+    """Optional shared secret from APP_ACCESS_TOKEN. Empty means no check."""
+    return (os.environ.get("APP_ACCESS_TOKEN") or "").strip()
+
+
+def _tokens_match(required: str, presented: str) -> bool:
+    req = (required or "").encode("utf-8")
+    got = (presented or "").encode("utf-8")
+    # Hash first so compare_digest works for any length.
+    return hmac.compare_digest(hashlib.sha256(req).digest(), hashlib.sha256(got).digest())
+
+
+def _presented_access_token_from_http(request: Request) -> str:
+    header = request.headers.get("x-access-token") or request.headers.get("X-Access-Token") or ""
+    if header.strip():
+        return header.strip()
+    return (request.query_params.get("access_token") or "").strip()
+
+
+def _is_protected_path(path: str) -> bool:
+    return path.startswith("/api/") or path.startswith("/ws/")
+
+
+class AccessTokenMiddleware(BaseHTTPMiddleware):
+    """If APP_ACCESS_TOKEN is set, require it on /api/* (header or query).
+
+    `/`, `/static/*`, the PWA manifest, and `/sw.js` stay public so the UI can load.
+    WebSocket checks are done in the `/ws` endpoint (this middleware is HTTP-only).
+    """
+
+    async def dispatch(self, request: Request, call_next):
+        required = _required_access_token()
+        if not required or request.method == "OPTIONS" or not _is_protected_path(request.url.path):
+            return await call_next(request)
+        if not _tokens_match(required, _presented_access_token_from_http(request)):
+            return StarletteJSONResponse({"detail": "Unauthorized"}, status_code=401)
+        return await call_next(request)
+
+
+# AccessToken is inner; CORS is added last so it stays outermost and still
+# attaches headers on 401 responses from the token check.
+app.add_middleware(AccessTokenMiddleware)
 # Allow the Capacitor iOS app (and any hosted WebView) to call this backend
 # when the UI is not served from the same origin. The app does not use cookies.
 app.add_middleware(
@@ -231,7 +279,8 @@ app.add_middleware(
     allow_origins=["*"],
     allow_credentials=False,
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["*", "X-Access-Token"],
+    expose_headers=["*"],
 )
 
 def get_upload_dir() -> str:
@@ -245,7 +294,18 @@ def get_upload_dir() -> str:
 
 
 @app.websocket("/ws/{task_id}")
-async def websocket_endpoint(websocket: WebSocket, task_id: str):
+async def websocket_endpoint(websocket: WebSocket, task_id: str, access_token: str = ""):
+    required = _required_access_token()
+    if required:
+        presented = (
+            websocket.headers.get("x-access-token")
+            or websocket.query_params.get("access_token")
+            or access_token
+            or ""
+        ).strip()
+        if not _tokens_match(required, presented):
+            await websocket.close(code=1008, reason="Unauthorized")
+            return
     await websocket.accept()
     logger.info(f"[WS] Client connected for task {task_id}")
 
@@ -1572,7 +1632,9 @@ async def cleanup_regression():
 if __name__ == "__main__":
     import uvicorn
 
-    config = uvicorn.Config(app, host="0.0.0.0", port=8765, log_level="info")
+    port = int(os.environ.get("PORT", "8765"))
+    logger.info(f"Starting server on 0.0.0.0:{port}")
+    config = uvicorn.Config(app, host="0.0.0.0", port=port, log_level="info")
     server = uvicorn.Server(config)
 
     original_handle_exit = server.handle_exit

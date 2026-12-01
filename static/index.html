@@ -84,8 +84,9 @@
     .page-title { font-size: 22px; }
     input, select, textarea { font-size: 16px !important; }
     #apikey-body > .flex.gap-3,
-    #server-url-flex { flex-direction: column; align-items: stretch; }
-    #apikey-save, #apikey-clear, #server-url-save { width: 100%; min-height: 44px; }
+    #server-url-flex,
+    #access-token-flex { flex-direction: column; align-items: stretch; }
+    #apikey-save, #apikey-clear, #server-url-save, #access-token-save { width: 100%; min-height: 44px; }
   }
 
   /* ── Page title ── */
@@ -292,6 +293,15 @@
           <button id="server-url-save" type="button" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition" data-i18n="serverUrlSave">Save URL</button>
         </div>
         <p id="server-url-status" class="text-xs text-gray-500 mt-2"></p>
+      </div>
+      <div id="access-token-row" class="mt-4 pt-4" style="border-top:1px solid var(--line)">
+        <label for="access-token-input" class="block text-sm font-medium text-gray-300 mb-1" data-i18n="accessTokenTitle">Access token</label>
+        <p class="text-xs text-gray-500 mb-2" data-i18n="accessTokenHint">If the hosted server sets APP_ACCESS_TOKEN, paste that value here. Leave blank for a local server without access protection.</p>
+        <div class="flex gap-3" id="access-token-flex">
+          <input id="access-token-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-i18n-placeholder="accessTokenPlaceholder" placeholder="Server access token (optional)" class="flex-1 glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
+          <button id="access-token-save" type="button" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition" data-i18n="accessTokenSave">Save token</button>
+        </div>
+        <p id="access-token-status" class="text-xs text-gray-500 mt-2"></p>
       </div>
     </div>
   </div>
@@ -1238,6 +1248,7 @@
 // ═══════════════════════════════════════════════════
 
 const SERVER_URL_KEY = 'agnes_server_url';
+const ACCESS_TOKEN_KEY = 'agnes_access_token';
 
 function isNativeApp() {
   try {
@@ -1257,19 +1268,55 @@ function getApiBase() {
   return '';
 }
 
+function getAccessToken() {
+  try {
+    return (localStorage.getItem(ACCESS_TOKEN_KEY) || '').trim();
+  } catch (e) {
+    return '';
+  }
+}
+
+function setAccessToken(token) {
+  const trimmed = (token || '').trim();
+  try {
+    if (trimmed) localStorage.setItem(ACCESS_TOKEN_KEY, trimmed);
+    else localStorage.removeItem(ACCESS_TOKEN_KEY);
+  } catch (e) {}
+  return true;
+}
+
+function withAccessToken(url) {
+  const tok = getAccessToken();
+  if (!tok) return url;
+  const sep = url.indexOf('?') >= 0 ? '&' : '?';
+  return url + sep + 'access_token=' + encodeURIComponent(tok);
+}
+
 function apiUrl(path) {
-  return getApiBase() + path;
+  return withAccessToken(getApiBase() + path);
 }
 
 function wsUrl(path) {
   const base = getApiBase();
+  let url;
   if (base) {
     const u = new URL(base);
     const proto = u.protocol === 'https:' ? 'wss:' : 'ws:';
-    return proto + '//' + u.host + path;
+    url = proto + '//' + u.host + path;
+  } else {
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    url = proto + '//' + location.host + path;
   }
-  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return proto + '//' + location.host + path;
+  return withAccessToken(url);
+}
+
+function apiFetch(url, opts) {
+  opts = opts || {};
+  const headers = new Headers(opts.headers || {});
+  const tok = getAccessToken();
+  if (tok) headers.set('X-Access-Token', tok);
+  opts.headers = headers;
+  return fetch(url, opts);
 }
 
 function setServerUrl(url) {
@@ -1297,6 +1344,10 @@ const T = {
     serverUrlPlaceholder: 'https://your-server.example.com（本机访问请留空）',
     serverUrlHint: '在电脑浏览器里访问本机服务时请留空。在 iPhone 应用中，填写已部署后端的 HTTPS 地址。',
     serverUrlInvalid: '请输入有效的 http(s) 地址，或留空使用当前网站。',
+    accessTokenTitle: '访问令牌', accessTokenSave: '保存令牌', accessTokenSaved: '已保存访问令牌',
+    accessTokenCleared: '已清除访问令牌',
+    accessTokenPlaceholder: '服务器访问令牌（可选）',
+    accessTokenHint: '如果托管服务器设置了 APP_ACCESS_TOKEN，请粘贴该值。本地未开启访问保护时请留空。',
     serverUrlNeeded: '请先在 API Key 配置里填写服务器地址，再生成视频。',
     workspaceTitle: '工作目录', workspaceNone: '未设置', workspaceActive: '已激活', workspaceAdd: '添加',
     workspacePathPlaceholder: '点击右侧"浏览"选择目录', workspaceNamePlaceholder: '名称（可选）',
@@ -1427,6 +1478,10 @@ const T = {
     serverUrlPlaceholder: 'https://your-server.example.com (leave blank on this computer)',
     serverUrlHint: 'Leave blank when using this page in a browser on the same computer. In the iPhone app, enter the public HTTPS address of your hosted backend.',
     serverUrlInvalid: 'Enter a valid http(s) URL, or leave blank to use this site.',
+    accessTokenTitle: 'Access token', accessTokenSave: 'Save token', accessTokenSaved: 'Access token saved',
+    accessTokenCleared: 'Access token cleared',
+    accessTokenPlaceholder: 'Server access token (optional)',
+    accessTokenHint: 'If the hosted server sets APP_ACCESS_TOKEN, paste that value here. Leave blank for a local server without access protection.',
     serverUrlNeeded: 'Set the Server URL in API Key settings before generating a video.',
     workspaceTitle: 'Working Directory', workspaceNone: 'Not set', workspaceActive: 'Active', workspaceAdd: 'Add',
     workspacePathPlaceholder: 'Click "Browse" to select a directory', workspaceNamePlaceholder: 'Name (optional)',
@@ -2829,7 +2884,7 @@ const STEPS = {
   applyLanguage(currentLang);
 
   try {
-    const r = await fetch(apiUrl('/api/config'));
+    const r = await apiFetch(apiUrl('/api/config'));
     const d = await r.json();
     if (d.api_key) {
       setApiKeyConfiguredUI(d.source, d.can_clear);
@@ -2928,7 +2983,7 @@ async function generateIdeas() {
   formData.append('keyword', keyword);
 
   try {
-    const r = await fetch(apiUrl('/api/ideas/generate'), { method: 'POST', body: formData });
+    const r = await apiFetch(apiUrl('/api/ideas/generate'), { method: 'POST', body: formData });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || '生成失败');
 
@@ -3091,7 +3146,7 @@ async function submitSimple() {
   if (endFile) form.append('end_frame_image', endFile);
 
   try {
-    const r = await fetch(apiUrl('/api/tasks/simple'), { method: 'POST', body: form });
+    const r = await apiFetch(apiUrl('/api/tasks/simple'), { method: 'POST', body: form });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failCreate'));
     currentTaskType = 'simple';
@@ -3211,7 +3266,7 @@ async function submitCreative() {
   form.append('subtitle_bg_color', document.getElementById('c_sub_bg_color').value);
 
   try {
-    const r = await fetch(apiUrl('/api/tasks/creative'), { method: 'POST', body: form });
+    const r = await apiFetch(apiUrl('/api/tasks/creative'), { method: 'POST', body: form });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failCreate'));
     currentTaskType = 'creative';
@@ -3260,7 +3315,7 @@ async function submitManuscript() {
   form.append('subtitle_bg_color', document.getElementById('m_sub_bg_color').value);
 
   try {
-    const r = await fetch(apiUrl('/api/tasks/manuscript'), { method: 'POST', body: form });
+    const r = await apiFetch(apiUrl('/api/tasks/manuscript'), { method: 'POST', body: form });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failCreate'));
     currentTaskType = 'manuscript';
@@ -3315,7 +3370,7 @@ async function submitAnchor() {
   form.append('subtitle_bg_color', document.getElementById('a_sub_bg_color').value);
 
   try {
-    const r = await fetch(apiUrl('/api/tasks/anchor'), { method: 'POST', body: form });
+    const r = await apiFetch(apiUrl('/api/tasks/anchor'), { method: 'POST', body: form });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failCreate'));
     currentTaskType = 'anchor';
@@ -3353,7 +3408,7 @@ async function submitImage() {
   if (refFile) form.append('reference_image', refFile);
 
   try {
-    const r = await fetch(apiUrl('/api/image/generate'), { method: 'POST', body: form });
+    const r = await apiFetch(apiUrl('/api/image/generate'), { method: 'POST', body: form });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failCreate'));
 
@@ -3514,7 +3569,7 @@ function showResult(videoPath) {
 
 async function autoReconnectRunningTask() {
   try {
-    const r = await fetch(apiUrl('/api/tasks'));
+    const r = await apiFetch(apiUrl('/api/tasks'));
     const d = await r.json();
     const running = (d.tasks || []).find(t => t.status === 'running' || t.status === 'queued');
     if (running) {
@@ -3530,7 +3585,7 @@ async function autoReconnectRunningTask() {
 
 async function restoreProgressFromTask(taskId) {
   try {
-    const r = await fetch(apiUrl('/api/tasks/' + taskId));
+    const r = await apiFetch(apiUrl('/api/tasks/' + taskId));
     const state = await r.json();
     currentDirName = state.dir_name || taskId;
     currentTaskType = state.task_type || 'creative';
@@ -3568,7 +3623,7 @@ function markStepCompleted(stepKey) {
 async function loadTaskList() {
   const container = document.getElementById('task-list-container');
   try {
-    const r = await fetch(apiUrl('/api/tasks'));
+    const r = await apiFetch(apiUrl('/api/tasks'));
     const d = await r.json();
     const tasks = d.tasks || [];
     if (!tasks.length) {
@@ -3609,7 +3664,7 @@ async function loadTaskList() {
 
 async function viewTask(taskId) {
   try {
-    const r = await fetch(apiUrl('/api/tasks/' + taskId));
+    const r = await apiFetch(apiUrl('/api/tasks/' + taskId));
     const state = await r.json();
     currentTaskType = state.task_type || 'creative';
     showTaskDetail(taskId, state);
@@ -3618,7 +3673,7 @@ async function viewTask(taskId) {
 
 async function viewRunningTask(taskId) {
   try {
-    const r = await fetch(apiUrl('/api/tasks/' + taskId));
+    const r = await apiFetch(apiUrl('/api/tasks/' + taskId));
     const state = await r.json();
     currentTaskType = state.task_type || 'creative';
   } catch(e) { currentTaskType = 'creative'; }
@@ -3630,12 +3685,12 @@ async function viewRunningTask(taskId) {
 
 async function resumeTask(taskId) {
   try {
-    const r = await fetch(apiUrl('/api/tasks/' + taskId + '/resume'), { method: 'POST' });
+    const r = await apiFetch(apiUrl('/api/tasks/' + taskId + '/resume'), { method: 'POST' });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failResume'));
     // Determine task type from detail
     try {
-      const sr = await fetch(apiUrl('/api/tasks/' + taskId));
+      const sr = await apiFetch(apiUrl('/api/tasks/' + taskId));
       const st = await sr.json();
       currentTaskType = st.task_type || 'creative';
     } catch(e) { currentTaskType = 'creative'; }
@@ -3658,7 +3713,7 @@ async function stopTask() {
   const btn = document.getElementById('btn-stop');
   btn.disabled = true; btn.textContent = t('stopping');
   try {
-    const r = await fetch(apiUrl('/api/tasks/' + currentTaskId + '/stop'), { method: 'POST' });
+    const r = await apiFetch(apiUrl('/api/tasks/' + currentTaskId + '/stop'), { method: 'POST' });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failStop'));
     showToast(t('stopped'), 4000);
@@ -3671,7 +3726,7 @@ async function stopTask() {
 async function stopTaskById(taskId) {
   if (!confirm(t('stopConfirmById'))) return;
   try {
-    const r = await fetch(apiUrl('/api/tasks/' + taskId + '/stop'), { method: 'POST' });
+    const r = await apiFetch(apiUrl('/api/tasks/' + taskId + '/stop'), { method: 'POST' });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failStop'));
     showToast(t('stoppedById'), 3000);
@@ -3928,7 +3983,7 @@ document.getElementById('apikey-save').onclick = async () => {
   if (!key) return alert(t('enterApiKey'));
   const form = new FormData();
   form.append('api_key', key);
-  const r = await fetch(apiUrl('/api/config'), { method: 'POST', body: form });
+  const r = await apiFetch(apiUrl('/api/config'), { method: 'POST', body: form });
   if (r.ok) {
     setApiKeyConfiguredUI('config', true);
   }
@@ -3941,7 +3996,7 @@ document.getElementById('apikey-clear').onclick = async () => {
   }
   if (!confirm(t('clearConfirm'))) return;
   try {
-    const r = await fetch(apiUrl('/api/config'), { method: 'DELETE' });
+    const r = await apiFetch(apiUrl('/api/config'), { method: 'DELETE' });
     if (r.ok) {
       resetApiKeyUI();
     } else {
@@ -3962,7 +4017,7 @@ async function toggleWatermark(el) {
   const form = new FormData();
   form.append('enabled', enabled);
   try {
-    const r = await fetch(apiUrl('/api/config/watermark'), { method: 'POST', body: form });
+    const r = await apiFetch(apiUrl('/api/config/watermark'), { method: 'POST', body: form });
     if (r.ok) {
       document.querySelectorAll('.watermark-toggle').forEach(t => t.checked = enabled);
       showToast(enabled ? t('watermarkEnabled') : t('watermarkDisabled'));
@@ -4069,9 +4124,9 @@ function renderWorkspaces(workspaces, activePath, source) {
 
 async function refreshWorkspaces() {
   try {
-    const r = await fetch(apiUrl('/api/workspaces'));
+    const r = await apiFetch(apiUrl('/api/workspaces'));
     const d = await r.json();
-    const cfgR = await fetch(apiUrl('/api/config'));
+    const cfgR = await apiFetch(apiUrl('/api/config'));
     const cfg = await cfgR.json();
     renderWorkspaces(d.workspaces || [], d.active_workspace || '', cfg.working_dir_source || 'config');
   } catch(e) {}
@@ -4080,7 +4135,7 @@ async function refreshWorkspaces() {
 async function activateWorkspace(path) {
   const form = new FormData();
   form.append('path', path);
-  const r = await fetch(apiUrl('/api/workspaces/active'), { method: 'POST', body: form });
+  const r = await apiFetch(apiUrl('/api/workspaces/active'), { method: 'POST', body: form });
   if (r.ok) {
     refreshWorkspaces();
   } else {
@@ -4093,7 +4148,7 @@ async function removeWorkspaceEntry(path) {
   if (!confirm(t('workspaceRemoveConfirm'))) return;
   const form = new FormData();
   form.append('path', path);
-  const r = await fetch(apiUrl('/api/workspaces'), { method: 'DELETE', body: form });
+  const r = await apiFetch(apiUrl('/api/workspaces'), { method: 'DELETE', body: form });
   if (r.ok) {
     refreshWorkspaces();
   } else {
@@ -4107,7 +4162,7 @@ document.getElementById('workspace-browse').onclick = async () => {
   browseBtn.disabled = true;
   browseBtn.textContent = '...';
   try {
-    const r = await fetch(apiUrl('/api/workspaces/pick-directory'));
+    const r = await apiFetch(apiUrl('/api/workspaces/pick-directory'));
     const d = await r.json();
     if (d.ok && d.path) {
       document.getElementById('workspace-path-input').value = d.path;
@@ -4127,7 +4182,7 @@ document.getElementById('workspace-add').onclick = async () => {
   const form = new FormData();
   form.append('path', path);
   form.append('name', name);
-  const r = await fetch(apiUrl('/api/workspaces'), { method: 'POST', body: form });
+  const r = await apiFetch(apiUrl('/api/workspaces'), { method: 'POST', body: form });
   if (r.ok) {
     document.getElementById('workspace-path-input').value = '';
     document.getElementById('workspace-name-input').value = '';
@@ -4152,6 +4207,20 @@ document.getElementById('workspace-add').onclick = async () => {
     }
     input.value = getApiBase();
     if (status) status.textContent = t('serverUrlSaved');
+  });
+})();
+
+(function initAccessTokenUi() {
+  const input = document.getElementById('access-token-input');
+  const btn = document.getElementById('access-token-save');
+  const status = document.getElementById('access-token-status');
+  if (!input || !btn) return;
+  input.value = getAccessToken();
+  btn.addEventListener('click', () => {
+    const value = input.value.trim();
+    setAccessToken(value);
+    input.value = getAccessToken();
+    if (status) status.textContent = value ? t('accessTokenSaved') : t('accessTokenCleared');
   });
 })();
 

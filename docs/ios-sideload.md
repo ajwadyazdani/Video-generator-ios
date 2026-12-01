@@ -46,3 +46,20 @@ On iPhone Safari, open the hosted HTTPS site → Share → **Add to Home Screen*
 ## Capacitor later (signed App Store build)
 
 The same Capacitor config (`capacitor.config.json`, `package.json`, `npm run prepare:www`, `npx cap add ios`, `npx cap sync`) is what you would use for a signed Xcode build or an App Store submission. You would still host the Python backend; Capacitor does not move video generation onto the phone.
+
+## Host the backend on Render (free)
+
+This repo includes a Render Blueprint (`render.yaml`) that defines a free Docker web service. The one-click deploy URL is:
+
+[https://render.com/deploy?repo=https://github.com/ajwadyazdani/Video-generator-ios](https://render.com/deploy?repo=https://github.com/ajwadyazdani/Video-generator-ios)
+
+That button works for this **public** GitHub repo. A private repo would require a logged-in Render account with access to the repo.
+
+1. Open the deploy URL and create (or sign in to) a Render account.
+2. After the first deploy, in the Render dashboard set **AGNES_API_KEY** (Render will not copy it from the Blueprint; `sync: false`).
+3. Copy the generated **APP_ACCESS_TOKEN** and paste it into the app/UI **Access token** field, along with the service URL (for example `https://agnes-video-generator.onrender.com`) as **Server URL**.
+4. Subsequent pushes to `main` auto-deploy (`autoDeployTrigger: commit`).
+
+**Free-plan limits:** the instance has no persistent disk, so generated videos, uploads, and any API key saved only through the UI disappear when the service sleeps or is redeployed. Keep `AGNES_API_KEY` in the dashboard env vars. The free web service sleeps after about 15 minutes of inactivity; the first request after that can take a minute or two to wake the instance. Long video jobs may also hit the free plan's request or runtime limits.
+
+The backend is still a single-user app. `APP_ACCESS_TOKEN` keeps strangers from using your Agnes key or seeing your tasks, but it is a shared secret, not a full login system. Do not post the token or the unprotected URL publicly.

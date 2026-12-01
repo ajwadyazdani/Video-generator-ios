@@ -1,0 +1,29 @@
+# Render Blueprint for the Agnes Video backend.
+# Deploy from a public repo:
+#   https://render.com/deploy?repo=https://github.com/ajwadyazdani/Video-generator-ios
+#
+# After the first deploy, set AGNES_API_KEY in the Render dashboard.
+# APP_ACCESS_TOKEN is generated automatically — paste that value into the
+# app's "Access token" field (next to Server URL).
+#
+# Free-plan limits (also noted in docs/ios-sideload.md):
+# - No persistent disk: generated videos, uploads, and any API key saved
+#   through the UI are lost when the instance sleeps or is redeployed.
+#   Set AGNES_API_KEY as an env var so it survives restarts.
+# - The service sleeps after about 15 minutes of inactivity; the first
+#   request after that may wait while the instance boots.
+
+services:
+  - type: web
+    name: agnes-video-generator
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerCommand: python server.py
+    autoDeployTrigger: commit
+    healthCheckPath: /
+    envVars:
+      - key: AGNES_API_KEY
+        sync: false
+      - key: APP_ACCESS_TOKEN
+        generateValue: true

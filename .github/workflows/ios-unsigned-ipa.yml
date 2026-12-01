@@ -63,8 +63,14 @@ jobs:
 
       - name: Add iOS platform and sync
         run: |
+          set -euo pipefail
           npx cap add ios
           npx cap sync ios
+          # CocoaPods is required for the Capacitor module. Build the workspace, not the project.
+          cd ios/App
+          pod install --verbose | tail -n 40
+          echo "Workspace/project files:"
+          ls -la
 
       - name: Allow cleartext HTTP (LAN / tunnels) in Info.plist
         run: |
@@ -113,8 +119,9 @@ jobs:
       - name: Build unsigned Release .app
         run: |
           set -euo pipefail
+          # CocoaPods builds must use the workspace so the Capacitor pod is linked.
           xcodebuild \
-            -project ios/App/App.xcodeproj \
+            -workspace ios/App/App.xcworkspace \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \

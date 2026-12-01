@@ -1,12 +1,19 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Agnes Video Generator</title>
+<meta name="theme-color" content="#16a34a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agnes Video">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
-<link rel="icon" type="image/png" sizes="1024x1024" href="/static/icon.png">
-<link rel="apple-touch-icon" href="/static/icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/static/icon-512.png">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,17 +60,32 @@
   .side-divider { height: 1px; background: var(--line); margin: 12px 6px; }
   .side-lang { margin-top: auto; }
   .main-content { margin-left: 232px; }
+  html { -webkit-text-size-adjust: 100%; }
   @media (max-width: 768px) {
     .sidebar {
-      position: static; width: auto; flex-direction: row; align-items: center;
+      position: sticky; top: 0; width: auto; flex-direction: row; align-items: center;
       overflow-x: auto; border-right: none; border-bottom: 1px solid var(--line);
       padding: 10px 12px; gap: 6px;
+      padding-top: max(10px, env(safe-area-inset-top));
+      padding-left: max(12px, env(safe-area-inset-left));
+      padding-right: max(12px, env(safe-area-inset-right));
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      z-index: 50;
+      background: #fafaf9;
     }
-    .side-logo { padding: 0 8px 0 0; }
+    .sidebar::-webkit-scrollbar { display: none; }
+    .side-logo { padding: 0 8px 0 0; flex-shrink: 0; }
     .side-divider { display: none; }
-    .side-btn { width: auto; white-space: nowrap; }
-    .side-lang { margin-top: 0; margin-left: auto; min-width: 110px; }
-    .main-content { margin-left: 0; }
+    .side-btn { width: auto; white-space: nowrap; min-height: 44px; padding: 10px 12px; }
+    .side-lang { margin-top: 0; margin-left: auto; min-width: 96px; flex-shrink: 0; }
+    .main-content { margin-left: 0; padding-bottom: env(safe-area-inset-bottom); }
+    .main-content > .max-w-4xl { padding-left: 16px; padding-right: 16px; padding-top: 16px; padding-bottom: 24px; }
+    .page-title { font-size: 22px; }
+    input, select, textarea { font-size: 16px !important; }
+    #apikey-body > .flex.gap-3,
+    #server-url-flex { flex-direction: column; align-items: stretch; }
+    #apikey-save, #apikey-clear, #server-url-save { width: 100%; min-height: 44px; }
   }
 
   /* ── Page title ── */
@@ -205,19 +227,19 @@
     <span class="side-wordmark">Agnes<em>Video</em></span>
   </div>
 
-  <button onclick="switchMainTab('create')" id="mtab-create" class="mtab-btn side-btn tab-active transition"><span class="side-ico">🎬</span><span data-i18n="tabCreate">新建任务</span></button>
-  <button onclick="switchMainTab('list')" id="mtab-list" class="mtab-btn side-btn tab-inactive transition"><span class="side-ico">📋</span><span data-i18n="tabList">任务列表</span></button>
+  <button onclick="switchMainTab('create')" id="mtab-create" class="mtab-btn side-btn tab-active transition"><span class="side-ico">🎬</span><span data-i18n="tabCreate">New Task</span></button>
+  <button onclick="switchMainTab('list')" id="mtab-list" class="mtab-btn side-btn tab-inactive transition"><span class="side-ico">📋</span><span data-i18n="tabList">Task List</span></button>
 
   <div class="side-divider"></div>
 
-  <button onclick="switchMainTab('ideas')" id="mtab-ideas" class="mtab-btn side-btn tab-inactive transition"><span class="side-ico">💡</span><span data-i18n="tabIdeas">创意词设计</span></button>
+  <button onclick="switchMainTab('ideas')" id="mtab-ideas" class="mtab-btn side-btn tab-inactive transition"><span class="side-ico">💡</span><span data-i18n="tabIdeas">Idea Designer</span></button>
 
-  <button onclick="switchConfigTab('key')" id="mtab-key" class="mtab-btn side-btn tab-inactive transition"><span class="side-ico">🔑</span><span data-i18n="apiKeyTitle">API Key 配置</span></button>
-  <button onclick="switchConfigTab('dir')" id="mtab-dir" class="mtab-btn side-btn tab-inactive transition"><span class="side-ico">📁</span><span data-i18n="workspaceTitle">工作目录</span></button>
+  <button onclick="switchConfigTab('key')" id="mtab-key" class="mtab-btn side-btn tab-inactive transition"><span class="side-ico">🔑</span><span data-i18n="apiKeyTitle">API Key Configuration</span></button>
+  <button onclick="switchConfigTab('dir')" id="mtab-dir" class="mtab-btn side-btn tab-inactive transition"><span class="side-ico">📁</span><span data-i18n="workspaceTitle">Working Directory</span></button>
 
   <select id="lang-selector" onchange="switchLang(this.value)" class="glass-input rounded-lg px-3 py-2 text-sm cursor-pointer text-gray-100 side-lang">
     <option value="zh">🇨🇳 中文</option>
-    <option value="en">🇺🇸 English</option>
+    <option value="en" selected>🇺🇸 English</option>
     <option value="ru">🇷🇺 Русский</option>
     <option value="ja">🇯🇵 日本語</option>
     <option value="ko">🇰🇷 한국어</option>
@@ -241,7 +263,7 @@
   <!-- API Key -->
   <div id="apikey-section" class="glass-card rounded-2xl mb-6 overflow-hidden transition-all duration-300">
     <!-- Compact bar (shown when collapsed) -->
-    <div id="apikey-compact" class="hidden flex items-center justify-between px-6 py-3 cursor-pointer hover:bg-white/[0.02] transition" onclick="toggleConfigPanel('apikey')" role="button" tabindex="0" aria-expanded="false" aria-label="展开 API Key 配置" onkeydown="if(event.key==='Enter')toggleConfigPanel('apikey')">
+    <div id="apikey-compact" class="hidden flex items-center justify-between px-6 py-3 cursor-pointer hover:bg-white/[0.02] transition" onclick="toggleConfigPanel('apikey')" role="button" tabindex="0" aria-expanded="false" aria-label="Expand API Key settings" onkeydown="if(event.key==='Enter')toggleConfigPanel('apikey')">
       <div class="flex items-center gap-3">
         <span class="text-sm">🔑</span>
         <span id="apikey-compact-text" class="text-sm text-gray-400"></span>
@@ -251,16 +273,25 @@
     <!-- Expanded body -->
     <div id="apikey-body" class="p-6 pt-4">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-semibold text-blue-300" data-i18n="apiKeyTitle">API Key 配置</h2>
+        <h2 class="text-lg font-semibold text-blue-300" data-i18n="apiKeyTitle">API Key Configuration</h2>
         <div class="flex items-center gap-2">
-          <span id="apikey-status" class="text-xs px-2 py-1 rounded-full bg-gray-800 text-gray-400" data-i18n="apiKeyNotConfigured">未配置</span>
-          <button onclick="toggleConfigPanel('apikey')" class="text-xs text-gray-500 hover:text-gray-300 transition px-2 py-1 rounded" title="收起" aria-label="收起 API Key 配置">▲</button>
+          <span id="apikey-status" class="text-xs px-2 py-1 rounded-full bg-gray-800 text-gray-400" data-i18n="apiKeyNotConfigured">Not configured</span>
+          <button onclick="toggleConfigPanel('apikey')" class="text-xs text-gray-500 hover:text-gray-300 transition px-2 py-1 rounded" title="Collapse" aria-label="Collapse API Key settings">▲</button>
         </div>
       </div>
       <div class="flex gap-3">
-        <input id="apikey-input" type="password" data-i18n-placeholder="apiKeyPlaceholder" placeholder="输入 Agnes API Key" class="flex-1 glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
-        <button id="apikey-save" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition shadow-lg shadow-blue-600/20" data-i18n="save">保存</button>
-        <button id="apikey-clear" class="px-5 py-2.5 bg-red-600/80 hover:bg-red-500 rounded-lg text-sm font-medium transition hidden" data-i18n="clear">清除</button>
+        <input id="apikey-input" type="password" data-i18n-placeholder="apiKeyPlaceholder" placeholder="Enter Agnes API Key" class="flex-1 glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
+        <button id="apikey-save" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition shadow-lg shadow-blue-600/20" data-i18n="save">Save</button>
+        <button id="apikey-clear" class="px-5 py-2.5 bg-red-600/80 hover:bg-red-500 rounded-lg text-sm font-medium transition hidden" data-i18n="clear">Clear</button>
+      </div>
+      <div id="server-url-row" class="mt-4 pt-4" style="border-top:1px solid var(--line)">
+        <label for="server-url-input" class="block text-sm font-medium text-gray-300 mb-1" data-i18n="serverUrlTitle">Server URL</label>
+        <p class="text-xs text-gray-500 mb-2" data-i18n="serverUrlHint">Leave blank when using this page in a browser on the same computer. In the iPhone app, enter the public HTTPS address of your hosted backend.</p>
+        <div class="flex gap-3" id="server-url-flex">
+          <input id="server-url-input" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" data-i18n-placeholder="serverUrlPlaceholder" placeholder="https://your-server.example.com (leave blank on this computer)" class="flex-1 glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
+          <button id="server-url-save" type="button" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition" data-i18n="serverUrlSave">Save URL</button>
+        </div>
+        <p id="server-url-status" class="text-xs text-gray-500 mt-2"></p>
       </div>
     </div>
   </div>
@@ -268,7 +299,7 @@
   <!-- 工作目录 -->
   <div id="workspace-section" class="glass-card rounded-2xl mb-6 overflow-hidden transition-all duration-300">
     <!-- Compact bar (shown when collapsed) -->
-    <div id="workspace-compact" class="hidden flex items-center justify-between px-6 py-3 cursor-pointer hover:bg-white/[0.02] transition" onclick="toggleConfigPanel('workspace')" role="button" tabindex="0" aria-expanded="false" aria-label="展开工作区配置" onkeydown="if(event.key==='Enter')toggleConfigPanel('workspace')">
+    <div id="workspace-compact" class="hidden flex items-center justify-between px-6 py-3 cursor-pointer hover:bg-white/[0.02] transition" onclick="toggleConfigPanel('workspace')" role="button" tabindex="0" aria-expanded="false" aria-label="Expand workspace settings" onkeydown="if(event.key==='Enter')toggleConfigPanel('workspace')">
       <div class="flex items-center gap-3">
         <span class="text-sm">📁</span>
         <span id="workspace-compact-text" class="text-sm text-gray-400"></span>
@@ -278,30 +309,30 @@
     <!-- Expanded body -->
     <div id="workspace-body" class="p-6 pt-4">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-semibold text-blue-300" data-i18n="workspaceTitle">工作目录</h2>
+        <h2 class="text-lg font-semibold text-blue-300" data-i18n="workspaceTitle">Working Directory</h2>
         <div class="flex items-center gap-2">
-          <span id="workspace-status" class="text-xs px-2 py-1 rounded-full bg-gray-800 text-gray-400" data-i18n="workspaceNone">未设置</span>
-          <button onclick="toggleConfigPanel('workspace')" class="text-xs text-gray-500 hover:text-gray-300 transition px-2 py-1 rounded" title="收起" aria-label="收起工作区配置">▲</button>
+          <span id="workspace-status" class="text-xs px-2 py-1 rounded-full bg-gray-800 text-gray-400" data-i18n="workspaceNone">Not set</span>
+          <button onclick="toggleConfigPanel('workspace')" class="text-xs text-gray-500 hover:text-gray-300 transition px-2 py-1 rounded" title="Collapse" aria-label="Collapse workspace settings">▲</button>
         </div>
       </div>
-      <div id="workspace-regression-hint" class="hidden mb-3 text-xs text-amber-300 bg-amber-900/30 rounded-lg px-3 py-2" data-i18n="workspaceRegressionHint">当前为回归测试专用空间，由环境变量锁定，无法在界面修改。</div>
+      <div id="workspace-regression-hint" class="hidden mb-3 text-xs text-amber-300 bg-amber-900/30 rounded-lg px-3 py-2" data-i18n="workspaceRegressionHint">This is a regression test workspace, locked by environment variable and cannot be changed from the UI.</div>
       <!-- 当前激活空间显示 -->
       <div id="workspace-active-display" class="mb-3 glass-input rounded-lg px-4 py-2.5 hidden">
-        <p class="text-xs text-gray-500 mb-0.5" data-i18n="workspaceCurrentActive">当前激活空间</p>
+        <p class="text-xs text-gray-500 mb-0.5" data-i18n="workspaceCurrentActive">Current Active Workspace</p>
         <p id="workspace-active-name" class="text-sm text-green-300 font-medium"></p>
         <p id="workspace-active-path" class="text-xs text-gray-500 font-mono truncate"></p>
       </div>
       <!-- 添加新空间 -->
       <div class="flex gap-3 mb-4">
-        <input id="workspace-path-input" data-i18n-placeholder="workspacePathPlaceholder" placeholder="/path/to/working_dir" class="flex-1 glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600" readonly>
-        <input id="workspace-name-input" data-i18n-placeholder="workspaceNamePlaceholder" placeholder="名称（可选）" class="w-40 glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
-        <button id="workspace-browse" class="px-4 py-2.5 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm font-medium transition" data-i18n="workspaceBrowse">浏览…</button>
-        <button id="workspace-add" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition shadow-lg shadow-blue-600/20" data-i18n="workspaceAdd">添加</button>
+        <input id="workspace-path-input" data-i18n-placeholder="workspacePathPlaceholder" placeholder="Click "Browse" to select a directory" class="flex-1 glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600" readonly>
+        <input id="workspace-name-input" data-i18n-placeholder="workspaceNamePlaceholder" placeholder="Name (optional)" class="w-40 glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
+        <button id="workspace-browse" class="px-4 py-2.5 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm font-medium transition" data-i18n="workspaceBrowse">Browse…</button>
+        <button id="workspace-add" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm font-medium transition shadow-lg shadow-blue-600/20" data-i18n="workspaceAdd">Add</button>
       </div>
       <!-- 所有空间列表 -->
       <div class="flex items-center gap-2 mb-2">
-        <h3 class="text-sm font-medium text-gray-400" data-i18n="workspaceListTitle">所有空间</h3>
-        <span class="text-xs text-gray-600" data-i18n="workspaceListHint">点击「激活」切换当前使用的工作目录</span>
+        <h3 class="text-sm font-medium text-gray-400" data-i18n="workspaceListTitle">All Workspaces</h3>
+        <span class="text-xs text-gray-600" data-i18n="workspaceListHint">Click "Activate" to switch the current working directory</span>
       </div>
       <div id="workspace-list" class="space-y-2"></div>
     </div>
@@ -312,30 +343,30 @@
   <!-- ═══════════ Ideas Panel ═══════════ -->
   <div id="panel-ideas" class="hidden">
     <div class="glass-card rounded-2xl p-6 mb-4">
-      <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="ideasTitle">创意词设计</h2>
+      <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="ideasTitle">Idea Designer</h2>
 
       <div class="mb-4">
-        <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="ideasKeywordLabel">输入关键词</span> <span class="text-red-400">*</span></label>
-        <input id="ideas-keyword-input" type="text" data-i18n-placeholder="ideasKeywordPlaceholder" placeholder="例如：科幻电影、古代神话、未来城市" class="w-full glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
+        <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="ideasKeywordLabel">Enter Keyword</span> <span class="text-red-400">*</span></label>
+        <input id="ideas-keyword-input" type="text" data-i18n-placeholder="ideasKeywordPlaceholder" placeholder="e.g. Sci-Fi, Ancient Myth, Future City" class="w-full glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
       </div>
 
-      <button id="btn-generate-ideas" onclick="generateIdeas()" class="w-full py-3.5 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 hover:from-blue-500 hover:via-blue-400 hover:to-blue-500 rounded-xl text-base font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed glow-btn" data-i18n="generateIdeas">生成创意词和风格</button>
+      <button id="btn-generate-ideas" onclick="generateIdeas()" class="w-full py-3.5 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 hover:from-blue-500 hover:via-blue-400 hover:to-blue-500 rounded-xl text-base font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed glow-btn" data-i18n="generateIdeas">Generate Ideas & Style</button>
     </div>
 
     <div id="ideas-result-card" class="glass-card rounded-2xl p-6 mb-4 hidden">
-      <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="ideasResultTitle">生成结果</h2>
+      <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="ideasResultTitle">Results</h2>
       <div class="space-y-4">
         <div>
-          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="ideasConcept">创意概念</label>
+          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="ideasConcept">Creative Concept</label>
           <div id="ideas-concept" contenteditable="true" class="glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 resize-y min-h-[80px] focus:shadow-outline-green focus:border-green-500" oninput="markIdeasAsEdited()"></div>
         </div>
         <div>
-          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="ideasStyle">视觉风格</label>
+          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="ideasStyle">Visual Style</label>
           <div id="ideas-style" contenteditable="true" class="glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 resize-y min-h-[80px] focus:shadow-outline-green focus:border-green-500" oninput="markIdeasAsEdited()"></div>
         </div>
       </div>
       <div class="flex justify-end mt-6">
-        <button id="btn-save-ideas" onclick="saveIdeas()" class="px-5 py-2.5 bg-green-600 hover:bg-green-500 rounded-lg text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed text-white glow-btn" data-i18n="saveIdeas" disabled>保存修改</button>
+        <button id="btn-save-ideas" onclick="saveIdeas()" class="px-5 py-2.5 bg-green-600 hover:bg-green-500 rounded-lg text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed text-white glow-btn" data-i18n="saveIdeas" disabled>Save Changes</button>
       </div>
     </div>
 
@@ -349,16 +380,16 @@
     <!-- Task Type Tabs -->
     <div class="flex gap-2 mb-4">
       <button onclick="switchTaskType('simple')" id="ttype-simple" class="ttype-btn flex-1 px-4 py-3 rounded-xl text-sm font-medium tab-inactive transition text-center">
-        <span class="text-lg">🎬🖼️</span><br><span data-i18n="ttSimple">简易图像视频</span>
+        <span class="text-lg">🎬🖼️</span><br><span data-i18n="ttSimple">Image & Video</span>
       </button>
       <button onclick="switchTaskType('creative')" id="ttype-creative" class="ttype-btn flex-1 px-4 py-3 rounded-xl text-sm font-medium tab-active transition text-center">
-        <span class="text-lg">🎥</span><br><span data-i18n="ttCreative">创意长视频</span>
+        <span class="text-lg">🎥</span><br><span data-i18n="ttCreative">Creative Video</span>
       </button>
       <button onclick="switchTaskType('manuscript')" id="ttype-manuscript" class="ttype-btn flex-1 px-4 py-3 rounded-xl text-sm font-medium tab-inactive transition text-center">
-        <span class="text-lg">📝</span><br><span data-i18n="ttManuscript">稿件长视频</span>
+        <span class="text-lg">📝</span><br><span data-i18n="ttManuscript">Article Video</span>
       </button>
       <button onclick="switchTaskType('anchor')" id="ttype-anchor" class="ttype-btn flex-1 px-4 py-3 rounded-xl text-sm font-medium tab-inactive transition text-center">
-        <span class="text-lg">🎙️</span><br><span data-i18n="ttAnchor">数字人口播</span>
+        <span class="text-lg">🎙️</span><br><span data-i18n="ttAnchor">Digital Human</span>
       </button>
     </div>
 
@@ -366,34 +397,34 @@
     <div id="form-simple" class="hidden">
       <!-- Sub-mode selector: Video vs Image -->
       <div class="glass-card rounded-xl p-3 mb-4 flex items-center gap-3">
-        <label class="text-sm text-gray-400 whitespace-nowrap" data-i18n="subModeLabel">生成类型</label>
+        <label class="text-sm text-gray-400 whitespace-nowrap" data-i18n="subModeLabel">Type</label>
         <select id="simple_sub_mode" onchange="switchSimpleSubMode()" class="flex-1 glass-input rounded-lg px-3 py-2 text-sm text-gray-100">
-          <option value="video" data-i18n="subModeVideo">🎬 视频</option>
-          <option value="image" data-i18n="subModeImage">🖼️ 图像</option>
+          <option value="video" data-i18n="subModeVideo">🎬 Video</option>
+          <option value="image" data-i18n="subModeImage">🖼️ Image</option>
         </select>
       </div>
 
       <!-- ── Video sub-form ── -->
       <div id="form-simple-video">
       <div class="glass-card rounded-2xl p-6 mb-4">
-        <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="simpleSettings">简单视频设置</h2>
+        <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="simpleSettings">Simple Video Settings</h2>
 
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="promptLabel">视频描述</span> (prompt) <span class="text-red-400">*</span></label>
-          <textarea id="s_prompt" rows="3" data-i18n-placeholder="promptPlaceholder" placeholder="描述你想要的视频画面..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600"></textarea>
+          <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="promptLabel">Video Description</span> (prompt) <span class="text-red-400">*</span></label>
+          <textarea id="s_prompt" rows="3" data-i18n-placeholder="promptPlaceholder" placeholder="Describe the video you want..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600"></textarea>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
           <div>
-            <label class="block text-sm text-gray-400 mb-1.5" data-i18n="genMode">生成模式</label>
+            <label class="block text-sm text-gray-400 mb-1.5" data-i18n="genMode">Generation Mode</label>
             <select id="s_mode" onchange="onSimpleModeChange()" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
-              <option value="t2v" data-i18n="modeT2v">文生视频</option>
-              <option value="i2v" data-i18n="modeI2v">图生视频</option>
-              <option value="keyframes" data-i18n="modeKeyframesSimple">关键帧</option>
+              <option value="t2v" data-i18n="modeT2v">Text to Video</option>
+              <option value="i2v" data-i18n="modeI2v">Image to Video</option>
+              <option value="keyframes" data-i18n="modeKeyframesSimple">Keyframes</option>
             </select>
           </div>
           <div>
-            <label class="block text-sm text-gray-400 mb-1.5" data-i18n="duration">时长</label>
+            <label class="block text-sm text-gray-400 mb-1.5" data-i18n="duration">Duration</label>
             <select id="s_duration" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
               <option value="5">5s</option>
               <option value="10">10s</option>
@@ -403,59 +434,59 @@
             </select>
           </div>
           <div>
-            <label class="block text-sm text-gray-400 mb-1.5" data-i18n="resolution">分辨率</label>
+            <label class="block text-sm text-gray-400 mb-1.5" data-i18n="resolution">Resolution</label>
             <select id="s_resolution" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
-              <option value="768x1152" data-i18n="resPortrait">竖屏 9:16</option>
-              <option value="1152x768" data-i18n="resLandscape">横屏 16:9</option>
-              <option value="1024x1024" data-i18n="resSquare">方形 1:1</option>
+              <option value="768x1152" data-i18n="resPortrait">Portrait 9:16</option>
+              <option value="1152x768" data-i18n="resLandscape">Landscape 16:9</option>
+              <option value="1024x1024" data-i18n="resSquare">Square 1:1</option>
             </select>
           </div>
         </div>
 
         <!-- Reference Image (i2v / keyframes) -->
         <div id="s_ref_section" class="hidden mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="refImageSimple">参考图</label>
+          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="refImageSimple">Reference Image</label>
           <div class="flex items-center gap-4">
             <label class="cursor-pointer px-4 py-2.5 glass-input rounded-lg text-sm transition inline-block hover:border-blue-500/30">
-              <span data-i18n="chooseImage">选择参考图</span>
+              <span data-i18n="chooseImage">Choose Image</span>
               <input id="s_ref_image" type="file" accept="image/*" class="hidden" onchange="updateLabel('s_ref_image','s_ref_name')">
             </label>
-            <span id="s_ref_name" class="text-sm text-gray-500" data-i18n="notSelected">未选择</span>
+            <span id="s_ref_name" class="text-sm text-gray-500" data-i18n="notSelected">Not selected</span>
           </div>
         </div>
 
         <!-- End Frame Image (keyframes only) -->
         <div id="s_end_section" class="hidden mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="endFrameImage">尾帧图</label>
+          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="endFrameImage">End Frame Image</label>
           <div class="flex items-center gap-4">
             <label class="cursor-pointer px-4 py-2.5 glass-input rounded-lg text-sm transition inline-block hover:border-blue-500/30">
-              <span data-i18n="chooseImage">选择参考图</span>
+              <span data-i18n="chooseImage">Choose Image</span>
               <input id="s_end_image" type="file" accept="image/*" class="hidden" onchange="updateLabel('s_end_image','s_end_name')">
             </label>
-            <span id="s_end_name" class="text-sm text-gray-500" data-i18n="notSelected">未选择</span>
+            <span id="s_end_name" class="text-sm text-gray-500" data-i18n="notSelected">Not selected</span>
           </div>
         </div>
 
         <!-- Advanced (collapsible) -->
         <div class="border-t border-white/5 pt-4 mt-4">
           <div class="collapse-header flex items-center justify-between" onclick="toggleCollapse('s_advanced')">
-            <span class="text-sm text-gray-400" data-i18n="advancedSettings">高级设置</span>
+            <span class="text-sm text-gray-400" data-i18n="advancedSettings">Advanced Settings</span>
             <span id="s_advanced-arrow" class="text-gray-500 text-xs">▶</span>
           </div>
           <div id="s_advanced" class="collapse-body hidden mt-3">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label class="block text-sm text-gray-400 mb-1.5">Seed (<span data-i18n="optional">可选</span>)</label>
-                <input id="s_seed" type="number" placeholder="留空随机" data-i18n-placeholder="seedPlaceholder" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
+                <label class="block text-sm text-gray-400 mb-1.5">Seed (<span data-i18n="optional">Optional</span>)</label>
+                <input id="s_seed" type="number" placeholder="Leave blank for random" data-i18n-placeholder="seedPlaceholder" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
               </div>
               <div>
-                <label class="block text-sm text-gray-400 mb-1.5">Negative Prompt (<span data-i18n="optional">可选</span>)</label>
-                <input id="s_negative" data-i18n-placeholder="negativePlaceholder" placeholder="排除不希望出现的元素" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
+                <label class="block text-sm text-gray-400 mb-1.5">Negative Prompt (<span data-i18n="optional">Optional</span>)</label>
+                <input id="s_negative" data-i18n-placeholder="negativePlaceholder" placeholder="Elements to exclude" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
               </div>
             </div>
             <div class="mt-4">
-              <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="systemPrompt">系统提示词</span> (<span data-i18n="optional">可选</span>)</label>
-              <textarea id="s_system" rows="2" data-i18n-placeholder="systemPromptPlaceholder" placeholder="给模型的额外提示指令（如风格、质量要求），不影响生成内容的主体描述" class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600"></textarea>
+              <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="systemPrompt">System Prompt</span> (<span data-i18n="optional">Optional</span>)</label>
+              <textarea id="s_system" rows="2" data-i18n-placeholder="systemPromptPlaceholder" placeholder="Extra instructions for the model (e.g. style, quality), does not affect the subject description" class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600"></textarea>
             </div>
           </div>
         </div>
@@ -470,70 +501,66 @@
         </label>
       </div>
 
-      <button id="btn-simple" onclick="submitSimple()" class="w-full py-3.5 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 hover:from-blue-500 hover:via-blue-400 hover:to-blue-500 rounded-xl text-base font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed glow-btn" data-i18n="startGenerate">
-        开始生成视频
-      </button>
+      <button id="btn-simple" onclick="submitSimple()" class="w-full py-3.5 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 hover:from-blue-500 hover:via-blue-400 hover:to-blue-500 rounded-xl text-base font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed glow-btn" data-i18n="startGenerate">Start Generating</button>
       </div><!-- /form-simple-video -->
 
       <!-- ── Image sub-form ── -->
       <div id="form-simple-image" class="hidden">
       <div class="glass-card rounded-2xl p-6 mb-4">
-        <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="imageSettings">图片设置</h2>
+        <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="imageSettings">Image Settings</h2>
 
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="imagePrompt">图片描述</span> (prompt) <span class="text-red-400">*</span></label>
-          <textarea id="i_prompt" rows="3" data-i18n-placeholder="imagePromptPlaceholder" placeholder="描述你想要的图片画面..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600"></textarea>
+          <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="imagePrompt">Image Description</span> (prompt) <span class="text-red-400">*</span></label>
+          <textarea id="i_prompt" rows="3" data-i18n-placeholder="imagePromptPlaceholder" placeholder="Describe the image you want..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600"></textarea>
         </div>
 
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="imageSize">图片尺寸</label>
+          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="imageSize">Image Size</label>
           <select id="i_size" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
-            <option value="1024x1024" data-i18n="resSquare">方形 1:1 (1024x1024)</option>
-            <option value="768x1152" data-i18n="resPortrait">竖屏 9:16 (768x1152)</option>
-            <option value="1152x768" data-i18n="resLandscape">横屏 16:9 (1152x768)</option>
-            <option value="768x1344">竖屏 9:16 HD (768x1344)</option>
-            <option value="1344x768">横屏 16:9 HD (1344x768)</option>
-            <option value="1024x1792">竖屏 9:18 (1024x1792)</option>
-            <option value="1792x1024">横屏 18:9 (1792x1024)</option>
+            <option value="1024x1024" data-i18n="resSquare">Square 1:1</option>
+            <option value="768x1152" data-i18n="resPortrait">Portrait 9:16</option>
+            <option value="1152x768" data-i18n="resLandscape">Landscape 16:9</option>
+            <option value="768x1344">Portrait 9:16 HD (768x1344)</option>
+            <option value="1344x768">Landscape 16:9 HD (1344x768)</option>
+            <option value="1024x1792">Portrait 9:18 (1024x1792)</option>
+            <option value="1792x1024">Landscape 18:9 (1792x1024)</option>
           </select>
         </div>
 
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="refImageSimple">参考图</label>
+          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="refImageSimple">Reference Image</label>
           <div class="flex items-center gap-4">
             <label class="cursor-pointer px-4 py-2.5 glass-input rounded-lg text-sm transition inline-block hover:border-blue-500/30">
-              <span data-i18n="chooseImage">选择参考图</span>
+              <span data-i18n="chooseImage">Choose Image</span>
               <input id="i_ref_image" type="file" accept="image/*" class="hidden" onchange="updateLabel('i_ref_image','i_ref_name')">
             </label>
-            <span id="i_ref_name" class="text-sm text-gray-500" data-i18n="notSelected">未选择</span>
+            <span id="i_ref_name" class="text-sm text-gray-500" data-i18n="notSelected">Not selected</span>
           </div>
-          <p class="text-xs text-gray-500 mt-1" data-i18n="refImageHint">可选。上传后以该图为基底生成变体；不上传则纯 AI 生成</p>
+          <p class="text-xs text-gray-500 mt-1" data-i18n="refImageHint">Optional. Upload to generate variations; leave blank for pure AI generation.</p>
         </div>
 
         <div class="border-t border-white/5 pt-4 mt-4">
           <div class="collapse-header flex items-center justify-between" onclick="toggleCollapse('i_advanced')">
-            <span class="text-sm text-gray-400" data-i18n="advancedSettings">高级设置</span>
+            <span class="text-sm text-gray-400" data-i18n="advancedSettings">Advanced Settings</span>
             <span id="i_advanced-arrow" class="text-gray-500 text-xs">▶</span>
           </div>
           <div id="i_advanced" class="collapse-body hidden mt-3">
             <div>
-              <label class="block text-sm text-gray-400 mb-1.5">Negative Prompt (<span data-i18n="optional">可选</span>)</label>
-              <input id="i_negative" data-i18n-placeholder="negativePlaceholder" placeholder="排除不希望出现的元素" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
+              <label class="block text-sm text-gray-400 mb-1.5">Negative Prompt (<span data-i18n="optional">Optional</span>)</label>
+              <input id="i_negative" data-i18n-placeholder="negativePlaceholder" placeholder="Elements to exclude" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
             </div>
             <div class="mt-4">
-              <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="systemPrompt">系统提示词</span> (<span data-i18n="optional">可选</span>)</label>
-              <textarea id="i_system" rows="2" data-i18n-placeholder="systemPromptPlaceholder" placeholder="给模型的额外提示指令（如风格、质量要求），不影响生成内容的主体描述" class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600"></textarea>
+              <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="systemPrompt">System Prompt</span> (<span data-i18n="optional">Optional</span>)</label>
+              <textarea id="i_system" rows="2" data-i18n-placeholder="systemPromptPlaceholder" placeholder="Extra instructions for the model (e.g. style, quality), does not affect the subject description" class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600"></textarea>
             </div>
           </div>
         </div>
       </div>
 
-      <button id="btn-image" onclick="submitImage()" class="w-full py-3.5 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 hover:from-blue-500 hover:via-blue-400 hover:to-blue-500 rounded-xl text-base font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed glow-btn" data-i18n="imgGenerate">
-        开始生成图片
-      </button>
+      <button id="btn-image" onclick="submitImage()" class="w-full py-3.5 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 hover:from-blue-500 hover:via-blue-400 hover:to-blue-500 rounded-xl text-base font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed glow-btn" data-i18n="imgGenerate">Generate Image</button>
 
       <div id="image-result" class="hidden mt-4 p-4 glass-card rounded-lg">
-        <p class="text-green-400 text-sm font-medium mb-2" data-i18n="imgComplete">图片生成完成!</p>
+        <p class="text-green-400 text-sm font-medium mb-2" data-i18n="imgComplete">Image generated!</p>
         <img id="result-image" class="w-full rounded-lg max-h-96 object-contain">
       </div>
       </div><!-- /form-simple-image -->
@@ -542,60 +569,60 @@
     <!-- ═══════ Tab 2: Creative Video ═══════ -->
     <div id="form-creative">
       <div class="glass-card rounded-2xl p-6 mb-4">
-        <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="creativeSettings">创意设置</h2>
+        <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="creativeSettings">Creative Settings</h2>
 
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="taskName">任务名称</label>
-          <input id="c_name" data-i18n-placeholder="taskNamePlaceholder" placeholder="可选，留空自动生成" class="w-full glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
+          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="taskName">Task Name</label>
+          <input id="c_name" data-i18n-placeholder="taskNamePlaceholder" placeholder="Optional, auto-generated if blank" class="w-full glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
         </div>
 
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="ideaLabel">创意描述</span> (idea) <span class="text-red-400">*</span></label>
-          <textarea id="c_idea" rows="4" data-i18n-placeholder="ideaPlaceholder" placeholder="描述你心中的故事、场景和角色..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600"></textarea>
+          <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="ideaLabel">Idea Description</span> (idea) <span class="text-red-400">*</span></label>
+          <textarea id="c_idea" rows="4" data-i18n-placeholder="ideaPlaceholder" placeholder="Describe your story, scenes, and characters..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600"></textarea>
         </div>
 
         <!-- Scene Configuration -->
         <div class="mb-4 p-4 rounded-xl bg-gray-800/30 border border-gray-700/50">
-          <h3 class="text-sm font-medium text-blue-300 mb-3" data-i18n="sceneConfig">场景配置</h3>
+          <h3 class="text-sm font-medium text-blue-300 mb-3" data-i18n="sceneConfig">Scene Config</h3>
 
           <!-- Duration source toggle -->
           <div class="mb-4">
-            <label class="block text-sm text-gray-400 mb-2" data-i18n="durationSource">场景信息获取方式</label>
+            <label class="block text-sm text-gray-400 mb-2" data-i18n="durationSource">Scene Info Source</label>
             <div class="flex gap-2">
               <label class="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-lg bg-gray-800/50 border border-gray-700 cursor-pointer hover:border-blue-500/30 transition" id="c_source_manual_label">
                 <input type="radio" name="c_duration_source" value="manual" checked onchange="toggleSceneSource()" class="text-blue-500">
-                <span class="text-sm text-gray-300" data-i18n="sourceManual">手动设置</span>
+                <span class="text-sm text-gray-300" data-i18n="sourceManual">Manual</span>
               </label>
               <label class="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-lg bg-gray-800/50 border border-gray-700 cursor-pointer hover:border-blue-500/30 transition" id="c_source_prompt_label">
                 <input type="radio" name="c_duration_source" value="prompt" onchange="toggleSceneSource()" class="text-blue-500">
-                <span class="text-sm text-gray-300" data-i18n="sourcePrompt">从创意描述中提取</span>
+                <span class="text-sm text-gray-300" data-i18n="sourcePrompt">Extract from Idea</span>
               </label>
             </div>
-            <p id="c_source_hint" class="text-xs text-gray-500 mt-1.5" data-i18n="sourceManualHint">手动指定场景数量和每场景时长</p>
+            <p id="c_source_hint" class="text-xs text-gray-500 mt-1.5" data-i18n="sourceManualHint">Specify scene count and per-scene duration manually</p>
           </div>
 
           <!-- Manual config (shown when manual is selected) -->
           <div id="c_manual_scene_config">
             <div class="mb-3">
-              <label class="block text-xs text-gray-400 mb-1" data-i18n="sceneCount">场景数量</label>
+              <label class="block text-xs text-gray-400 mb-1" data-i18n="sceneCount">Scenes</label>
               <input id="c_scene_count" type="number" min="1" max="30" value="3" class="w-24 glass-input rounded-lg px-3 py-2 text-sm text-gray-100">
             </div>
 
             <div class="mb-3">
-              <label class="block text-xs text-gray-400 mb-1.5" data-i18n="durationMode">各场景时长</label>
+              <label class="block text-xs text-gray-400 mb-1.5" data-i18n="durationMode">Scene Duration</label>
               <div class="flex gap-2 mb-2">
                 <label class="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
                   <input type="radio" name="c_uniform" value="1" checked onchange="toggleDurationMode()" class="text-blue-500">
-                  <span data-i18n="uniformDuration">统一</span>
+                  <span data-i18n="uniformDuration">Uniform</span>
                 </label>
                 <label class="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
                   <input type="radio" name="c_uniform" value="0" onchange="toggleDurationMode()" class="text-blue-500">
-                  <span data-i18n="independentDuration">独立</span>
+                  <span data-i18n="independentDuration">Independent</span>
                 </label>
               </div>
               <div id="c_uniform_duration_wrap">
                 <input id="c_uniform_duration" type="number" min="2" max="30" value="5" class="w-24 glass-input rounded-lg px-3 py-2 text-sm text-gray-100">
-                <span class="text-xs text-gray-500 ml-1" data-i18n="seconds">秒</span>
+                <span class="text-xs text-gray-500 ml-1" data-i18n="seconds">s</span>
               </div>
               <div id="c_independent_durations_wrap" class="hidden space-y-2">
                 <div id="c_duration_inputs">
@@ -607,14 +634,14 @@
         </div>
 
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="visualStyle">视觉风格</label>
-          <input id="c_style" value="电影质感写实风格" class="w-full glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
+          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="visualStyle">Visual Style</label>
+          <input id="c_style" value="cinematic realistic style" class="w-full glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
         </div>
 
         <div class="mb-4 flex items-center justify-between p-3 rounded-xl bg-gray-800/30 border border-gray-700/40">
           <div>
-            <p class="text-sm text-gray-300 font-medium" data-i18n="includeCharacters">包含人物角色</p>
-            <p class="text-xs text-gray-500 mt-0.5" data-i18n="includeCharactersHint">关闭后全程无人物，纯风景/空镜模式，同时跳过角色参考图生成</p>
+            <p class="text-sm text-gray-300 font-medium" data-i18n="includeCharacters">Include Characters</p>
+            <p class="text-xs text-gray-500 mt-0.5" data-i18n="includeCharactersHint">Turn off for pure scenery / B-roll mode with no people. Character reference step will be skipped.</p>
           </div>
           <label class="relative inline-flex items-center cursor-pointer flex-shrink-0 ml-4">
             <input type="checkbox" id="c_include_characters" checked class="sr-only peer">
@@ -623,71 +650,71 @@
         </div>
 
         <div class="mb-2">
-          <label class="block text-sm text-gray-400 mb-1.5">Negative Prompt (<span data-i18n="optional">可选</span>)</label>
-          <input id="c_negative" data-i18n-placeholder="negativePlaceholder" placeholder="排除不希望出现的元素，如 blurry, dark, text..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
+          <label class="block text-sm text-gray-400 mb-1.5">Negative Prompt (<span data-i18n="optional">Optional</span>)</label>
+          <input id="c_negative" data-i18n-placeholder="negativePlaceholder" placeholder="Elements to exclude" class="w-full glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
         </div>
       </div>
 
       <!-- Advanced Config -->
       <div class="glass-card rounded-2xl p-6 mb-4">
-        <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="advancedSettings">高级设置</h2>
+        <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="advancedSettings">Advanced Settings</h2>
 
         <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
           <div>
-            <label class="block text-sm text-gray-400 mb-1.5" data-i18n="chainingMode">串联模式</label>
+            <label class="block text-sm text-gray-400 mb-1.5" data-i18n="chainingMode">Chaining Mode</label>
             <select id="c_chaining" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
-              <option value="keyframes" data-i18n="modeKeyframes">keyframes (推荐)</option>
-              <option value="ti2vid" data-i18n="modeTi2vid">ti2vid (过渡帧)</option>
-              <option value="none" data-i18n="modeNone">none (独立场景)</option>
+              <option value="keyframes" data-i18n="modeKeyframes">keyframes (recommended)</option>
+              <option value="ti2vid" data-i18n="modeTi2vid">ti2vid (transition)</option>
+              <option value="none" data-i18n="modeNone">none (independent)</option>
             </select>
           </div>
           <div>
-            <label class="block text-sm text-gray-400 mb-1.5" data-i18n="resolution">分辨率</label>
+            <label class="block text-sm text-gray-400 mb-1.5" data-i18n="resolution">Resolution</label>
             <select id="c_resolution" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
-              <option value="768x1152" data-i18n="resPortrait">竖屏 9:16</option>
-              <option value="1152x768" data-i18n="resLandscape">横屏 16:9</option>
-              <option value="1024x1024" data-i18n="resSquare">方形 1:1</option>
+              <option value="768x1152" data-i18n="resPortrait">Portrait 9:16</option>
+              <option value="1152x768" data-i18n="resLandscape">Landscape 16:9</option>
+              <option value="1024x1024" data-i18n="resSquare">Square 1:1</option>
             </select>
           </div>
         </div>
 
         <!-- Reference Image -->
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="referenceImage">参考图 (可选)</label>
+          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="referenceImage">Reference Image (Optional)</label>
           <div class="flex items-center gap-4">
             <label class="cursor-pointer px-4 py-2.5 glass-input rounded-lg text-sm transition inline-block hover:border-blue-500/30">
-              <span data-i18n="chooseImage">选择参考图</span>
+              <span data-i18n="chooseImage">Choose Image</span>
               <input id="c_ref_image" type="file" accept="image/*" class="hidden" onchange="updateLabel('c_ref_image','c_ref_name')">
             </label>
-            <span id="c_ref_name" class="text-sm text-gray-500" data-i18n="notSelected">未选择</span>
+            <span id="c_ref_name" class="text-sm text-gray-500" data-i18n="notSelected">Not selected</span>
           </div>
-          <p class="text-xs text-gray-500 mt-2" data-i18n="refDescription">可选。提供后所有场景将以该图为视觉锚点；不提供则自动从故事中生成角色参考图</p>
+          <p class="text-xs text-gray-500 mt-2" data-i18n="refDescription">Optional. All scenes use this as visual anchor. Auto-generated if not provided.</p>
         </div>
 
         <!-- End Frames -->
         <div class="mb-4">
           <div class="flex items-center justify-between mb-3">
-            <label class="text-sm text-gray-400" data-i18n="customEndFrames">自定义尾帧 (可选)</label>
+            <label class="text-sm text-gray-400" data-i18n="customEndFrames">Custom End Frames (Optional)</label>
             <div class="flex gap-3">
               <label class="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
                 <input type="checkbox" id="c_use_end_frames" onchange="toggleCEndFrames()" class="rounded bg-gray-800 border-gray-600">
-                <span data-i18n="enableCustomEndFrames">启用自定义尾帧</span>
+                <span data-i18n="enableCustomEndFrames">Enable custom end frames</span>
               </label>
               <label class="flex items-center gap-2 text-sm text-gray-400 cursor-pointer">
                 <input type="checkbox" id="c_gen_end_from_ref" checked onchange="toggleCEndFrameMode()" class="rounded bg-gray-800 border-gray-600">
-                <span data-i18n="genEndFramesFromRef">基于参考图生成尾帧 (i2i)</span>
+                <span data-i18n="genEndFramesFromRef">Generate end frames from ref (i2i)</span>
               </label>
             </div>
           </div>
           <div id="c-end-frames-container" class="hidden space-y-2">
-            <p class="text-xs text-gray-500 mb-2" data-i18n="endFrameDesc">每个场景一张尾帧图，按顺序对应。多余场景自动生成尾帧。</p>
+            <p class="text-xs text-gray-500 mb-2" data-i18n="endFrameDesc">One end frame per scene, in order.</p>
             <div id="c-end-frame-inputs">
               <div class="flex items-center gap-3 mb-2">
-                <span class="text-xs text-gray-500 w-16" data-i18n="scene_">场景</span>
+                <span class="text-xs text-gray-500 w-16" data-i18n="scene_">Scene</span>
                 <input type="file" accept="image/*" class="end-frame-file flex-1 text-sm text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-sm file:bg-gray-700 file:text-gray-200 hover:file:bg-gray-600">
               </div>
             </div>
-            <button onclick="addCEndFrameInput()" class="text-xs text-amber-400 hover:text-blue-300 mt-2" data-i18n="addEndFrame">+ 添加尾帧</button>
+            <button onclick="addCEndFrameInput()" class="text-xs text-amber-400 hover:text-blue-300 mt-2" data-i18n="addEndFrame">+ Add end frame</button>
           </div>
         </div>
       </div>
@@ -695,34 +722,34 @@
       <!-- Audio Config (Creative) — v3.0 audio only -->
       <div class="glass-card rounded-2xl p-6 mb-4">
         <div class="collapse-header flex items-center justify-between" onclick="toggleCollapse('c_audio_body')">
-          <h2 class="text-lg font-semibold text-blue-300" data-i18n="audioConfig">音频配置</h2>
+          <h2 class="text-lg font-semibold text-blue-300" data-i18n="audioConfig">Audio Config</h2>
           <span id="c_audio_body-arrow" class="text-gray-500 text-xs">▶</span>
         </div>
         <div id="c_audio_body" class="collapse-body hidden mt-4">
           <div class="flex items-center gap-3 mb-4">
             <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
               <input type="checkbox" id="c_audio_enabled" class="rounded bg-gray-800 border-gray-600">
-              <span data-i18n="enableNarration">启用旁白配音</span>
+              <span data-i18n="enableNarration">Enable narration</span>
             </label>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <div>
-              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="voiceRole">语音角色</label>
+              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="voiceRole">Voice Role</label>
               <select id="c_voice" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
-                <option value="zh-CN-XiaoxiaoNeural">Xiaoxiao (温柔女声)</option>
-                <option value="zh-CN-YunyangNeural">Yunyang (沉稳男声)</option>
-                <option value="zh-CN-XiaoyiNeural">Xiaoyi (活泼女声)</option>
-                <option value="zh-CN-YunxiNeural">Yunxi (年轻男声)</option>
+                <option value="zh-CN-XiaoxiaoNeural" data-i18n="voiceXiaoxiao">Xiaoxiao (gentle female)</option>
+                <option value="zh-CN-YunyangNeural" data-i18n="voiceYunyang">Yunyang (steady male)</option>
+                <option value="zh-CN-XiaoyiNeural" data-i18n="voiceXiaoyi">Xiaoyi (lively female)</option>
+                <option value="zh-CN-YunxiNeural" data-i18n="voiceYunxi">Yunxi (young male)</option>
               </select>
             </div>
             <div>
-              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="speechRate">语速</label>
+              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="speechRate">Speech Rate</label>
               <select id="c_rate" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
-                <option value="-30%">-30% (慢)</option>
+                <option value="-30%" data-i18n-rate="slow">-30% (Slow)</option>
                 <option value="-15%">-15%</option>
-                <option value="+0%" selected data-i18n="rateNormal">正常</option>
+                <option value="+0%" selected data-i18n="rateNormal">Normal</option>
                 <option value="+15%">+15%</option>
-                <option value="+30%">+30% (快)</option>
+                <option value="+30%" data-i18n-rate="fast">+30% (Fast)</option>
               </select>
             </div>
           </div>
@@ -732,60 +759,60 @@
       <!-- Subtitle Config (Creative) — v3.0 independent -->
       <div class="glass-card rounded-2xl p-6 mb-4">
         <div class="collapse-header flex items-center justify-between" onclick="toggleCollapse('c_subtitle_body')">
-          <h2 class="text-lg font-semibold text-blue-300" data-i18n="subtitleConfig">字幕配置</h2>
+          <h2 class="text-lg font-semibold text-blue-300" data-i18n="subtitleConfig">Subtitle Config</h2>
           <span id="c_subtitle_body-arrow" class="text-gray-500 text-xs">▶</span>
         </div>
         <div id="c_subtitle_body" class="collapse-body hidden mt-4">
           <div class="flex items-center gap-3 mb-4">
             <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
               <input type="checkbox" id="c_subtitle_enabled" checked class="rounded bg-gray-800 border-gray-600">
-              <span data-i18n="enableSubtitle">启用字幕</span>
+              <span data-i18n="enableSubtitle">Enable subtitle</span>
             </label>
           </div>
           <div class="border-t border-white/5 pt-4">
             <div class="mb-4">
-              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="subStyleMode">样式模式</label>
+              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="subStyleMode">Style Mode</label>
               <select id="c_sub_style_mode" onchange="toggleSubStyleMode('c')" class="w-full glass-input rounded-lg px-3 py-2 text-sm text-gray-100">
-                <option value="fixed" data-i18n="subStyleFixed">固定样式</option>
-                <option value="llm" data-i18n="subStyleLLM">AI 智能样式</option>
+                <option value="fixed" data-i18n="subStyleFixed">Fixed</option>
+                <option value="llm" data-i18n="subStyleLLM">AI Smart</option>
               </select>
             </div>
 
             <!-- Fixed style controls -->
             <div id="c_sub_fixed_controls">
-              <p class="text-sm text-gray-400 mb-3" data-i18n="subtitleStyle">字幕样式</p>
+              <p class="text-sm text-gray-400 mb-3" data-i18n="subtitleStyle">Subtitle Style</p>
               <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subFont">字体</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subFont">Font</label>
                   <input id="c_sub_font" value="STHeitiMedium.ttc" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subColor">颜色</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subColor">Color</label>
                   <input id="c_sub_color" value="white" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subSize">字号</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subSize">Size</label>
                   <input id="c_sub_fontsize" type="number" value="48" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subPosition">位置</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subPosition">Position</label>
                   <select id="c_sub_position" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
-                    <option value="bottom" data-i18n="posBottom">底部</option>
-                    <option value="top" data-i18n="posTop">顶部</option>
+                    <option value="bottom" data-i18n="posBottom">Bottom</option>
+                    <option value="top" data-i18n="posTop">Top</option>
                   </select>
                 </div>
               </div>
               <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subStrokeColor">描边色</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subStrokeColor">Stroke Color</label>
                   <input id="c_sub_stroke_color" value="black" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subStrokeWidth">描边宽</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subStrokeWidth">Stroke Width</label>
                   <input id="c_sub_stroke_width" type="number" value="2" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subBgColor">背景色</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subBgColor">BG Color</label>
                   <input id="c_sub_bg_color" value="black@0.5" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
               </div>
@@ -793,9 +820,9 @@
 
             <!-- LLM style controls -->
             <div id="c_sub_llm_controls" class="hidden">
-              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="subStyleHints">样式偏好描述</label>
-              <textarea id="c_sub_style_hints" rows="3" class="w-full glass-input rounded-lg px-3 py-2 text-sm text-gray-100 placeholder-gray-500" placeholder='强调词用红色大号字，普通叙述白色小字放底部'></textarea>
-              <p class="text-xs text-gray-500 mt-1" data-i18n="subStyleHintsHint">描述你期望的字幕样式变化规律，AI 会据此为每条字幕分配不同位置、颜色和字号</p>
+              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="subStyleHints">Style Preferences</label>
+              <textarea id="c_sub_style_hints" rows="3" class="w-full glass-input rounded-lg px-3 py-2 text-sm text-gray-100 placeholder-gray-500" placeholder="Use large red type for emphasis; small white text at the bottom for narration" data-i18n-placeholder="subStyleHintsPlaceholder"></textarea>
+              <p class="text-xs text-gray-500 mt-1" data-i18n="subStyleHintsHint">Describe how subtitles should vary in position, color, and size. AI will assign per-subtitle styles accordingly.</p>
             </div>
           </div>
         </div>
@@ -810,79 +837,77 @@
         </label>
       </div>
 
-      <button id="btn-creative" onclick="submitCreative()" class="w-full py-3.5 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 hover:from-blue-500 hover:via-blue-400 hover:to-blue-500 rounded-xl text-base font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed glow-btn" data-i18n="startGenerate">
-        开始生成视频
-      </button>
+      <button id="btn-creative" onclick="submitCreative()" class="w-full py-3.5 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 hover:from-blue-500 hover:via-blue-400 hover:to-blue-500 rounded-xl text-base font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed glow-btn" data-i18n="startGenerate">Start Generating</button>
     </div>
 
     <!-- ═══════ Tab 3: Manuscript Video ═══════ -->
     <div id="form-manuscript" class="hidden">
       <div class="glass-card rounded-2xl p-6 mb-4">
-        <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="manuscriptSettings">稿件设置</h2>
+        <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="manuscriptSettings">Article Settings</h2>
 
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="taskName">任务名称</label>
-          <input id="m_name" data-i18n-placeholder="taskNamePlaceholder" placeholder="可选，留空自动生成" class="w-full glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
+          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="taskName">Task Name</label>
+          <input id="m_name" data-i18n-placeholder="taskNamePlaceholder" placeholder="Optional, auto-generated if blank" class="w-full glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
         </div>
 
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="manuscriptText">稿件正文</span> <span class="text-red-400">*</span></label>
-          <textarea id="m_text" rows="10" data-i18n-placeholder="manuscriptPlaceholder" placeholder="粘贴你的文章、新闻稿、公众号文章等..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600 font-mono"></textarea>
-          <p class="text-xs text-gray-500 mt-1"><span data-i18n="charCount">字数</span>: <span id="m_char_count">0</span></p>
+          <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="manuscriptText">Article Text</span> <span class="text-red-400">*</span></label>
+          <textarea id="m_text" rows="10" data-i18n-placeholder="manuscriptPlaceholder" placeholder="Paste your article, news, blog post..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600 font-mono"></textarea>
+          <p class="text-xs text-gray-500 mt-1"><span data-i18n="charCount">Characters</span>: <span id="m_char_count">0</span></p>
         </div>
 
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="resolution">分辨率</label>
+          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="resolution">Resolution</label>
           <select id="m_resolution" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
-            <option value="768x1152" data-i18n="resPortrait">竖屏 9:16</option>
-            <option value="1152x768" data-i18n="resLandscape">横屏 16:9</option>
-            <option value="1024x1024" data-i18n="resSquare">方形 1:1</option>
+            <option value="768x1152" data-i18n="resPortrait">Portrait 9:16</option>
+            <option value="1152x768" data-i18n="resLandscape">Landscape 16:9</option>
+            <option value="1024x1024" data-i18n="resSquare">Square 1:1</option>
           </select>
         </div>
 
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="videoStyleLabel">视频视觉风格</span> (<span data-i18n="optional">可选</span>)</label>
-          <textarea id="m_style" rows="3" data-i18n-placeholder="videoStylePlaceholder" placeholder="例如：电影感暖色调、赛博朋克霓虹风、水墨国画、日系清新..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600"></textarea>
-          <p class="text-xs text-gray-500 mt-1" data-i18n="videoStyleHint">描述你希望视频呈现的视觉风格，不填则由 AI 自动推断</p>
+          <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="videoStyleLabel">Video Visual Style</span> (<span data-i18n="optional">Optional</span>)</label>
+          <textarea id="m_style" rows="3" data-i18n-placeholder="videoStylePlaceholder" placeholder="e.g., bright natural scenery, fresh pastoral landscape..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600"></textarea>
+          <p class="text-xs text-gray-500 mt-1" data-i18n="videoStyleHint">Describe the visual style. Leave blank to let AI infer automatically.</p>
         </div>
 
         <div class="mb-2">
-          <label class="block text-sm text-gray-400 mb-1.5">Negative Prompt (<span data-i18n="optional">可选</span>)</label>
-          <input id="m_negative" data-i18n-placeholder="negativePlaceholder" placeholder="排除不希望出现的元素，如 blurry, dark, text..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
+          <label class="block text-sm text-gray-400 mb-1.5">Negative Prompt (<span data-i18n="optional">Optional</span>)</label>
+          <input id="m_negative" data-i18n-placeholder="negativePlaceholder" placeholder="Elements to exclude" class="w-full glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
         </div>
       </div>
 
       <!-- Audio Config (Manuscript) — v3.0 audio only -->
       <div class="glass-card rounded-2xl p-6 mb-4">
         <div class="collapse-header flex items-center justify-between" onclick="toggleCollapse('m_audio_body')">
-          <h2 class="text-lg font-semibold text-blue-300" data-i18n="audioConfig">音频配置</h2>
+          <h2 class="text-lg font-semibold text-blue-300" data-i18n="audioConfig">Audio Config</h2>
           <span id="m_audio_body-arrow" class="text-gray-500 text-xs">▶</span>
         </div>
         <div id="m_audio_body" class="collapse-body hidden mt-4">
           <div class="flex items-center gap-3 mb-4">
             <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
               <input type="checkbox" id="m_audio_enabled" checked class="rounded bg-gray-800 border-gray-600">
-              <span data-i18n="enableNarration">启用旁白配音</span>
+              <span data-i18n="enableNarration">Enable narration</span>
             </label>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <div>
-              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="voiceRole">语音角色</label>
+              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="voiceRole">Voice Role</label>
               <select id="m_voice" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
-                <option value="zh-CN-XiaoxiaoNeural">Xiaoxiao (温柔女声)</option>
-                <option value="zh-CN-YunyangNeural">Yunyang (沉稳男声)</option>
-                <option value="zh-CN-XiaoyiNeural">Xiaoyi (活泼女声)</option>
-                <option value="zh-CN-YunxiNeural">Yunxi (年轻男声)</option>
+                <option value="zh-CN-XiaoxiaoNeural" data-i18n="voiceXiaoxiao">Xiaoxiao (gentle female)</option>
+                <option value="zh-CN-YunyangNeural" data-i18n="voiceYunyang">Yunyang (steady male)</option>
+                <option value="zh-CN-XiaoyiNeural" data-i18n="voiceXiaoyi">Xiaoyi (lively female)</option>
+                <option value="zh-CN-YunxiNeural" data-i18n="voiceYunxi">Yunxi (young male)</option>
               </select>
             </div>
             <div>
-              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="speechRate">语速</label>
+              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="speechRate">Speech Rate</label>
               <select id="m_rate" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
-                <option value="-30%">-30% (慢)</option>
+                <option value="-30%" data-i18n-rate="slow">-30% (Slow)</option>
                 <option value="-15%">-15%</option>
-                <option value="+0%" selected data-i18n="rateNormal">正常</option>
+                <option value="+0%" selected data-i18n="rateNormal">Normal</option>
                 <option value="+15%">+15%</option>
-                <option value="+30%">+30% (快)</option>
+                <option value="+30%" data-i18n-rate="fast">+30% (Fast)</option>
               </select>
             </div>
           </div>
@@ -892,60 +917,60 @@
       <!-- Subtitle Config (Manuscript) — v3.0 independent -->
       <div class="glass-card rounded-2xl p-6 mb-4">
         <div class="collapse-header flex items-center justify-between" onclick="toggleCollapse('m_subtitle_body')">
-          <h2 class="text-lg font-semibold text-blue-300" data-i18n="subtitleConfig">字幕配置</h2>
+          <h2 class="text-lg font-semibold text-blue-300" data-i18n="subtitleConfig">Subtitle Config</h2>
           <span id="m_subtitle_body-arrow" class="text-gray-500 text-xs">▶</span>
         </div>
         <div id="m_subtitle_body" class="collapse-body hidden mt-4">
           <div class="flex items-center gap-3 mb-4">
             <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
               <input type="checkbox" id="m_subtitle_enabled" checked class="rounded bg-gray-800 border-gray-600">
-              <span data-i18n="enableSubtitle">启用字幕</span>
+              <span data-i18n="enableSubtitle">Enable subtitle</span>
             </label>
           </div>
           <div class="border-t border-white/5 pt-4">
             <div class="mb-4">
-              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="subStyleMode">样式模式</label>
+              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="subStyleMode">Style Mode</label>
               <select id="m_sub_style_mode" onchange="toggleSubStyleMode('m')" class="w-full glass-input rounded-lg px-3 py-2 text-sm text-gray-100">
-                <option value="fixed" data-i18n="subStyleFixed">固定样式</option>
-                <option value="llm" data-i18n="subStyleLLM">AI 智能样式</option>
+                <option value="fixed" data-i18n="subStyleFixed">Fixed</option>
+                <option value="llm" data-i18n="subStyleLLM">AI Smart</option>
               </select>
             </div>
 
             <!-- Fixed style controls -->
             <div id="m_sub_fixed_controls">
-              <p class="text-sm text-gray-400 mb-3" data-i18n="subtitleStyle">字幕样式</p>
+              <p class="text-sm text-gray-400 mb-3" data-i18n="subtitleStyle">Subtitle Style</p>
               <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subFont">字体</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subFont">Font</label>
                   <input id="m_sub_font" value="STHeitiMedium.ttc" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subColor">颜色</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subColor">Color</label>
                   <input id="m_sub_color" value="white" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subSize">字号</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subSize">Size</label>
                   <input id="m_sub_fontsize" type="number" value="48" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subPosition">位置</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subPosition">Position</label>
                   <select id="m_sub_position" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
-                    <option value="bottom" data-i18n="posBottom">底部</option>
-                    <option value="top" data-i18n="posTop">顶部</option>
+                    <option value="bottom" data-i18n="posBottom">Bottom</option>
+                    <option value="top" data-i18n="posTop">Top</option>
                   </select>
                 </div>
               </div>
               <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subStrokeColor">描边色</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subStrokeColor">Stroke Color</label>
                   <input id="m_sub_stroke_color" value="black" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subStrokeWidth">描边宽</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subStrokeWidth">Stroke Width</label>
                   <input id="m_sub_stroke_width" type="number" value="2" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subBgColor">背景色</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subBgColor">BG Color</label>
                   <input id="m_sub_bg_color" value="black@0.5" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
               </div>
@@ -953,9 +978,9 @@
 
             <!-- LLM style controls -->
             <div id="m_sub_llm_controls" class="hidden">
-              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="subStyleHints">样式偏好描述</label>
-              <textarea id="m_sub_style_hints" rows="3" class="w-full glass-input rounded-lg px-3 py-2 text-sm text-gray-100 placeholder-gray-500" placeholder='强调词用红色大号字，普通叙述白色小字放底部'></textarea>
-              <p class="text-xs text-gray-500 mt-1" data-i18n="subStyleHintsHint">描述你期望的字幕样式变化规律，AI 会据此为每条字幕分配不同位置、颜色和字号</p>
+              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="subStyleHints">Style Preferences</label>
+              <textarea id="m_sub_style_hints" rows="3" class="w-full glass-input rounded-lg px-3 py-2 text-sm text-gray-100 placeholder-gray-500" placeholder="Use large red type for emphasis; small white text at the bottom for narration" data-i18n-placeholder="subStyleHintsPlaceholder"></textarea>
+              <p class="text-xs text-gray-500 mt-1" data-i18n="subStyleHintsHint">Describe how subtitles should vary in position, color, and size. AI will assign per-subtitle styles accordingly.</p>
             </div>
           </div>
         </div>
@@ -970,77 +995,75 @@
         </label>
       </div>
 
-      <button id="btn-manuscript" onclick="submitManuscript()" class="w-full py-3.5 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 hover:from-blue-500 hover:via-blue-400 hover:to-blue-500 rounded-xl text-base font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed glow-btn" data-i18n="startGenerate">
-        开始生成视频
-      </button>
+      <button id="btn-manuscript" onclick="submitManuscript()" class="w-full py-3.5 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 hover:from-blue-500 hover:via-blue-400 hover:to-blue-500 rounded-xl text-base font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed glow-btn" data-i18n="startGenerate">Start Generating</button>
     </div>
 
     <!-- ═══════ Tab 4: Anchor Video ═══════ -->
     <div id="form-anchor" class="hidden">
       <div class="glass-card rounded-2xl p-6 mb-4">
-        <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="anchorSettings">数字人设置</h2>
+        <h2 class="text-lg font-semibold text-blue-300 mb-4" data-i18n="anchorSettings">Digital Human Settings</h2>
 
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="anchorPrompt">主播形象描述</label>
-          <textarea id="a_prompt" rows="3" data-i18n-placeholder="anchorPromptPlaceholder" placeholder="一位专业的新闻主播，穿着正式西装，坐在现代化的新闻演播室中..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600"></textarea>
+          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="anchorPrompt">Anchor Appearance</label>
+          <textarea id="a_prompt" rows="3" data-i18n-placeholder="anchorPromptPlaceholder" placeholder="A professional news anchor in a suit, sitting in a modern news studio..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600"></textarea>
         </div>
 
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="anchorRefImage">参考图 (可选)</label>
+          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="anchorRefImage">Reference Image (Optional)</label>
           <div class="flex items-center gap-4">
             <label class="cursor-pointer px-4 py-2.5 glass-input rounded-lg text-sm transition inline-block hover:border-blue-500/30">
-              <span data-i18n="chooseImage">选择参考图</span>
+              <span data-i18n="chooseImage">Choose Image</span>
               <input id="a_ref_image" type="file" accept="image/*" class="hidden" onchange="updateLabel('a_ref_image','a_ref_name')">
             </label>
-            <span id="a_ref_name" class="text-sm text-gray-500" data-i18n="notSelected">未选择</span>
+            <span id="a_ref_name" class="text-sm text-gray-500" data-i18n="notSelected">Not selected</span>
           </div>
-          <p class="text-xs text-gray-500 mt-1" data-i18n="anchorRefImageHint">可选。上传后以该图为基底微调主播形象；不上传则纯 AI 生成</p>
+          <p class="text-xs text-gray-500 mt-1" data-i18n="anchorRefImageHint">Optional. Upload to fine-tune the anchor appearance; leave blank for pure AI generation.</p>
         </div>
 
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="scriptText">口播稿件</span> <span class="text-red-400">*</span></label>
-          <textarea id="a_script" rows="8" data-i18n-placeholder="scriptTextPlaceholder" placeholder="输入主播要朗读的口播稿件..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600 font-mono"></textarea>
-          <p class="text-xs text-gray-500 mt-1"><span data-i18n="charCount">字数</span>: <span id="a_char_count">0</span></p>
+          <label class="block text-sm text-gray-400 mb-1.5"><span data-i18n="scriptText">Script Text</span> <span class="text-red-400">*</span></label>
+          <textarea id="a_script" rows="8" data-i18n-placeholder="scriptTextPlaceholder" placeholder="Enter the script for the anchor to read..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm resize-y text-gray-100 placeholder-gray-600 font-mono"></textarea>
+          <p class="text-xs text-gray-500 mt-1"><span data-i18n="charCount">Characters</span>: <span id="a_char_count">0</span></p>
         </div>
 
         <div class="mb-4">
-          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="resolution">分辨率</label>
+          <label class="block text-sm text-gray-400 mb-1.5" data-i18n="resolution">Resolution</label>
           <select id="a_resolution" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
-            <option value="768x1344" data-i18n="resPortraitHD">竖屏 9:16 (HD)</option>
-            <option value="1152x768" data-i18n="resLandscape">横屏 16:9</option>
-            <option value="1024x1024" data-i18n="resSquare">方形 1:1</option>
+            <option value="768x1344" data-i18n="resPortraitHD">Portrait 9:16 (HD)</option>
+            <option value="1152x768" data-i18n="resLandscape">Landscape 16:9</option>
+            <option value="1024x1024" data-i18n="resSquare">Square 1:1</option>
           </select>
         </div>
 
         <div class="mb-2">
-          <label class="block text-sm text-gray-400 mb-1.5">Negative Prompt (<span data-i18n="optional">可选</span>)</label>
-          <input id="a_negative" data-i18n-placeholder="negativePlaceholder" placeholder="排除不希望出现的元素，如 blurry, dark, text..." class="w-full glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
+          <label class="block text-sm text-gray-400 mb-1.5">Negative Prompt (<span data-i18n="optional">Optional</span>)</label>
+          <input id="a_negative" data-i18n-placeholder="negativePlaceholder" placeholder="Elements to exclude" class="w-full glass-input rounded-lg px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600">
         </div>
       </div>
 
       <!-- Audio Config (Anchor) -->
       <div class="glass-card rounded-2xl p-6 mb-4">
         <div class="collapse-header flex items-center justify-between" onclick="toggleCollapse('a_audio_body')">
-          <h2 class="text-lg font-semibold text-blue-300" data-i18n="audioConfig">音频配置</h2>
+          <h2 class="text-lg font-semibold text-blue-300" data-i18n="audioConfig">Audio Config</h2>
           <span id="a_audio_body-arrow" class="text-gray-500 text-xs">▶</span>
         </div>
         <div id="a_audio_body" class="collapse-body hidden mt-4">
           <!-- Audio Source Selector (Anchor only) -->
           <div class="mb-4 p-3 bg-gray-800/50 rounded-lg border border-gray-700">
-            <label class="block text-sm text-gray-400 mb-2" data-i18n="audioSource">音频来源</label>
+            <label class="block text-sm text-gray-400 mb-2" data-i18n="audioSource">Audio Source</label>
             <div class="flex flex-col gap-2">
               <label class="flex items-start gap-3 cursor-pointer group">
                 <input type="radio" name="a_audio_source" value="post_stitch" checked class="mt-0.5 accent-blue-500">
                 <div>
-                  <span class="text-sm text-gray-200 group-hover:text-white transition" data-i18n="audioPostStitch">后拼接音频</span>
-                  <p class="text-xs text-gray-500 mt-0.5" data-i18n="audioPostStitchDesc">音频效果可控（可选语音、语速），但嘴型较难匹配</p>
+                  <span class="text-sm text-gray-200 group-hover:text-white transition" data-i18n="audioPostStitch">Post-stitch Audio</span>
+                  <p class="text-xs text-gray-500 mt-0.5" data-i18n="audioPostStitchDesc">Audio quality controllable (voice, speed), but lip sync harder to match</p>
                 </div>
               </label>
               <label class="flex items-start gap-3 cursor-pointer group">
                 <input type="radio" name="a_audio_source" value="model" class="mt-0.5 accent-blue-500">
                 <div>
-                  <span class="text-sm text-gray-200 group-hover:text-white transition" data-i18n="audioModel">模型音频</span>
-                  <p class="text-xs text-gray-500 mt-0.5" data-i18n="audioModelDesc">音频由模型控制，效果不可控；无语音角色/语速选项</p>
+                  <span class="text-sm text-gray-200 group-hover:text-white transition" data-i18n="audioModel">Model Audio</span>
+                  <p class="text-xs text-gray-500 mt-0.5" data-i18n="audioModelDesc">Audio controlled by model, effect unpredictable; no voice/speed options</p>
                 </div>
               </label>
             </div>
@@ -1049,27 +1072,27 @@
             <div class="flex items-center gap-3 mb-4">
               <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
                 <input type="checkbox" id="a_audio_enabled" checked class="rounded bg-gray-800 border-gray-600">
-                <span data-i18n="enableNarration">启用旁白配音</span>
+                <span data-i18n="enableNarration">Enable narration</span>
               </label>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               <div>
-                <label class="block text-sm text-gray-400 mb-1.5" data-i18n="voiceRole">语音角色</label>
+                <label class="block text-sm text-gray-400 mb-1.5" data-i18n="voiceRole">Voice Role</label>
                 <select id="a_voice" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
-                  <option value="zh-CN-XiaoxiaoNeural">Xiaoxiao (温柔女声)</option>
-                  <option value="zh-CN-YunyangNeural">Yunyang (沉稳男声)</option>
-                  <option value="zh-CN-XiaoyiNeural">Xiaoyi (活泼女声)</option>
-                  <option value="zh-CN-YunxiNeural">Yunxi (年轻男声)</option>
+                  <option value="zh-CN-XiaoxiaoNeural" data-i18n="voiceXiaoxiao">Xiaoxiao (gentle female)</option>
+                  <option value="zh-CN-YunyangNeural" data-i18n="voiceYunyang">Yunyang (steady male)</option>
+                  <option value="zh-CN-XiaoyiNeural" data-i18n="voiceXiaoyi">Xiaoyi (lively female)</option>
+                  <option value="zh-CN-YunxiNeural" data-i18n="voiceYunxi">Yunxi (young male)</option>
                 </select>
               </div>
               <div>
-                <label class="block text-sm text-gray-400 mb-1.5" data-i18n="speechRate">语速</label>
+                <label class="block text-sm text-gray-400 mb-1.5" data-i18n="speechRate">Speech Rate</label>
                 <select id="a_rate" class="w-full glass-input rounded-lg px-3 py-2.5 text-sm text-gray-100">
-                  <option value="-30%">-30% (慢)</option>
+                  <option value="-30%" data-i18n-rate="slow">-30% (Slow)</option>
                   <option value="-15%">-15%</option>
-                  <option value="+0%" selected data-i18n="rateNormal">正常</option>
+                  <option value="+0%" selected data-i18n="rateNormal">Normal</option>
                   <option value="+15%">+15%</option>
-                  <option value="+30%">+30% (快)</option>
+                  <option value="+30%" data-i18n-rate="fast">+30% (Fast)</option>
                 </select>
               </div>
             </div>
@@ -1095,66 +1118,66 @@
       <!-- Subtitle Config (Anchor) -->
       <div class="glass-card rounded-2xl p-6 mb-4">
         <div class="collapse-header flex items-center justify-between" onclick="toggleCollapse('a_subtitle_body')">
-          <h2 class="text-lg font-semibold text-blue-300" data-i18n="subtitleConfig">字幕配置</h2>
+          <h2 class="text-lg font-semibold text-blue-300" data-i18n="subtitleConfig">Subtitle Config</h2>
           <span id="a_subtitle_body-arrow" class="text-gray-500 text-xs">▶</span>
         </div>
         <div id="a_subtitle_body" class="collapse-body hidden mt-4">
           <div class="flex items-center gap-3 mb-4">
             <label class="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
               <input type="checkbox" id="a_subtitle_enabled" checked class="rounded bg-gray-800 border-gray-600">
-              <span data-i18n="enableSubtitle">启用字幕</span>
+              <span data-i18n="enableSubtitle">Enable subtitle</span>
             </label>
           </div>
           <div class="border-t border-white/5 pt-4">
             <div class="mb-4">
-              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="subStyleMode">样式模式</label>
+              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="subStyleMode">Style Mode</label>
               <select id="a_sub_style_mode" onchange="toggleSubStyleMode('a')" class="w-full glass-input rounded-lg px-3 py-2 text-sm text-gray-100">
-                <option value="fixed" data-i18n="subStyleFixed">固定样式</option>
-                <option value="llm" data-i18n="subStyleLLM">AI 智能样式</option>
+                <option value="fixed" data-i18n="subStyleFixed">Fixed</option>
+                <option value="llm" data-i18n="subStyleLLM">AI Smart</option>
               </select>
             </div>
             <div id="a_sub_fixed_controls">
-              <p class="text-sm text-gray-400 mb-3" data-i18n="subtitleStyle">字幕样式</p>
+              <p class="text-sm text-gray-400 mb-3" data-i18n="subtitleStyle">Subtitle Style</p>
               <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subFont">字体</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subFont">Font</label>
                   <input id="a_sub_font" value="STHeitiMedium.ttc" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subColor">颜色</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subColor">Color</label>
                   <input id="a_sub_color" value="white" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subSize">字号</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subSize">Size</label>
                   <input id="a_sub_fontsize" type="number" value="42" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subPosition">位置</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subPosition">Position</label>
                   <select id="a_sub_position" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
-                    <option value="bottom" data-i18n="posBottom">底部</option>
-                    <option value="top" data-i18n="posTop">顶部</option>
+                    <option value="bottom" data-i18n="posBottom">Bottom</option>
+                    <option value="top" data-i18n="posTop">Top</option>
                   </select>
                 </div>
               </div>
               <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subStrokeColor">描边色</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subStrokeColor">Stroke Color</label>
                   <input id="a_sub_stroke_color" value="black" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subStrokeWidth">描边宽</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subStrokeWidth">Stroke Width</label>
                   <input id="a_sub_stroke_width" type="number" value="2" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
                 <div>
-                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subBgColor">背景色</label>
+                  <label class="block text-xs text-gray-500 mb-1" data-i18n="subBgColor">BG Color</label>
                   <input id="a_sub_bg_color" value="black@0.5" class="w-full glass-input rounded px-2 py-1.5 text-xs text-gray-100">
                 </div>
               </div>
             </div>
             <div id="a_sub_llm_controls" class="hidden">
-              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="subStyleHints">样式偏好描述</label>
-              <textarea id="a_sub_style_hints" rows="3" class="w-full glass-input rounded-lg px-3 py-2 text-sm text-gray-100 placeholder-gray-500" placeholder='字幕放在画面下方三分之一区域，不要遮挡主播面部'></textarea>
-              <p class="text-xs text-gray-500 mt-1" data-i18n="subStyleHintsHint">描述期望的字幕样式变化规律，AI 会据此为每条字幕分配不同位置、颜色和字号</p>
+              <label class="block text-sm text-gray-400 mb-1.5" data-i18n="subStyleHints">Style Preferences</label>
+              <textarea id="a_sub_style_hints" rows="3" class="w-full glass-input rounded-lg px-3 py-2 text-sm text-gray-100 placeholder-gray-500" placeholder="Place subtitles in the lower third, avoid covering the anchor's face" data-i18n-placeholder="subPositionHintsPlaceholder"></textarea>
+              <p class="text-xs text-gray-500 mt-1" data-i18n="subStyleHintsHint">Describe how subtitles should vary in position, color, and size. AI will assign per-subtitle styles accordingly.</p>
             </div>
           </div>
         </div>
@@ -1169,9 +1192,7 @@
         </label>
       </div>
 
-      <button id="btn-anchor" onclick="submitAnchor()" class="w-full py-3.5 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 hover:from-blue-500 hover:via-blue-400 hover:to-blue-500 rounded-xl text-base font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed glow-btn" data-i18n="startGenerate">
-        开始生成
-      </button>
+      <button id="btn-anchor" onclick="submitAnchor()" class="w-full py-3.5 bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 hover:from-blue-500 hover:via-blue-400 hover:to-blue-500 rounded-xl text-base font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed glow-btn" data-i18n="startGenerate">Start Generating</button>
     </div>
 
   </div>
@@ -1179,17 +1200,17 @@
   <!-- ═══════════ List Panel ═══════════ -->
   <div id="panel-list" class="hidden">
     <div id="task-list-container" class="space-y-3">
-      <p class="text-gray-500 text-sm" data-i18n="loading">加载中...</p>
+      <p class="text-gray-500 text-sm" data-i18n="loading">Loading...</p>
     </div>
   </div>
 
   <!-- ═══════════ Progress Panel ═══════════ -->
   <div id="progress-panel" class="hidden glass-card rounded-2xl p-6 mt-6">
     <div class="flex items-center justify-between mb-4">
-      <h2 class="text-lg font-semibold text-blue-300" data-i18n="progress">生成进度</h2>
+      <h2 class="text-lg font-semibold text-blue-300" data-i18n="progress">Progress</h2>
       <div class="flex items-center gap-3">
         <span id="progress-pct" class="text-sm text-gray-400">0%</span>
-        <button id="btn-stop" onclick="stopTask()" class="hidden text-xs px-3 py-1.5 bg-red-700/80 hover:bg-red-600 text-red-100 rounded-lg transition" data-i18n="stopTask">中断任务</button>
+        <button id="btn-stop" onclick="stopTask()" class="hidden text-xs px-3 py-1.5 bg-red-700/80 hover:bg-red-600 text-red-100 rounded-lg transition" data-i18n="stopTask">Stop Task</button>
       </div>
     </div>
 
@@ -1202,7 +1223,7 @@
     <div id="progress-message" class="mt-4 text-sm text-gray-400"></div>
 
     <div id="result-area" class="hidden mt-4 p-4 glass-card rounded-lg">
-      <p class="text-green-400 text-sm font-medium mb-2" data-i18n="videoComplete">视频生成完成!</p>
+      <p class="text-green-400 text-sm font-medium mb-2" data-i18n="videoComplete">Video generation complete!</p>
       <video id="result-video" controls class="w-full rounded-lg max-h-96"></video>
     </div>
   </div>
@@ -1210,7 +1231,57 @@
 </div>
 </main>
 
+<script src="/static/native-config.js"></script>
 <script>
+// ═══════════════════════════════════════════════════
+// Backend base URL (same-origin in the browser; settable for the iOS app)
+// ═══════════════════════════════════════════════════
+
+const SERVER_URL_KEY = 'agnes_server_url';
+
+function isNativeApp() {
+  try {
+    return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+  } catch (e) {
+    return false;
+  }
+}
+
+function getApiBase() {
+  try {
+    const saved = (localStorage.getItem(SERVER_URL_KEY) || '').trim();
+    if (saved) return saved.replace(/\/$/, '');
+  } catch (e) {}
+  const baked = (window.AGNES_SERVER_URL || '').trim();
+  if (baked) return baked.replace(/\/$/, '');
+  return '';
+}
+
+function apiUrl(path) {
+  return getApiBase() + path;
+}
+
+function wsUrl(path) {
+  const base = getApiBase();
+  if (base) {
+    const u = new URL(base);
+    const proto = u.protocol === 'https:' ? 'wss:' : 'ws:';
+    return proto + '//' + u.host + path;
+  }
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return proto + '//' + location.host + path;
+}
+
+function setServerUrl(url) {
+  const trimmed = (url || '').trim().replace(/\/$/, '');
+  if (trimmed && !/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    if (trimmed) localStorage.setItem(SERVER_URL_KEY, trimmed);
+    else localStorage.removeItem(SERVER_URL_KEY);
+  } catch (e) {}
+  return true;
+}
+
 // ═══════════════════════════════════════════════════
 // i18n
 // ═══════════════════════════════════════════════════
@@ -1222,6 +1293,11 @@ const T = {
     apiKeyPlaceholder: '输入 Agnes API Key', apiKeyMasked: '已配置 (●●●)', save: '保存',
     clear: '清除', clearConfirm: '确定要清除已配置的 API Key 吗？', apiKeyFromEnv: '已配置 (环境变量)',
     clearEnvHint: '当前 API Key 来自环境变量 AGNES_API_KEY，无法从界面清除。请取消环境变量后重试。',
+    serverUrlTitle: '服务器地址', serverUrlSave: '保存地址', serverUrlSaved: '已保存服务器地址',
+    serverUrlPlaceholder: 'https://your-server.example.com（本机访问请留空）',
+    serverUrlHint: '在电脑浏览器里访问本机服务时请留空。在 iPhone 应用中，填写已部署后端的 HTTPS 地址。',
+    serverUrlInvalid: '请输入有效的 http(s) 地址，或留空使用当前网站。',
+    serverUrlNeeded: '请先在 API Key 配置里填写服务器地址，再生成视频。',
     workspaceTitle: '工作目录', workspaceNone: '未设置', workspaceActive: '已激活', workspaceAdd: '添加',
     workspacePathPlaceholder: '点击右侧"浏览"选择目录', workspaceNamePlaceholder: '名称（可选）',
     workspaceActivate: '激活', workspaceRemove: '移除', workspaceActiveBadge: '当前',
@@ -1229,6 +1305,7 @@ const T = {
     workspaceListTitle: '所有空间', workspaceListHint: '点击「激活」切换当前使用的工作目录',
     // Ideas Generation
     tabIdeas: '创意词设计',
+    ideasResultTitle: '生成结果',
     ideasTitle: '创意词设计',
     ideasKeywordLabel: '输入关键词',
     ideasKeywordPlaceholder: '例如：科幻电影、古代神话、未来城市',
@@ -1265,11 +1342,11 @@ const T = {
     genEndFramesFromRef: '基于参考图生成尾帧 (i2i)', endFrameDesc: '每个场景一张尾帧图，按顺序对应。',
     scene_: '场景', addEndFrame: '+ 添加尾帧',
     audioConfig: '音频配置', subtitleConfig: '字幕配置', enableNarration: '启用旁白配音', enableSubtitle: '启用字幕',
-    voiceRole: '语音角色', speechRate: '语速', rateNormal: '正常',
+    voiceRole: '语音角色', voiceXiaoxiao: 'Xiaoxiao (温柔女声)', voiceYunyang: 'Yunyang (沉稳男声)', voiceXiaoyi: 'Xiaoyi (活泼女声)', voiceYunxi: 'Yunxi (年轻男声)', speechRate: '语速', rateNormal: '正常', rateSlow: '慢', rateFast: '快',
     subtitleStyle: '字幕样式', subFont: '字体', subColor: '颜色', subSize: '字号', subPosition: '位置', posBottom: '底部', posTop: '顶部',
     subStrokeColor: '描边色', subStrokeWidth: '描边宽', subBgColor: '背景色',
     subStyleMode: '样式模式', subStyleFixed: '固定样式', subStyleLLM: 'AI 智能样式',
-    subStyleHints: '样式偏好描述', subStyleHintsHint: '描述你期望的字幕样式变化规律，AI 会据此为每条字幕分配不同位置、颜色和字号',
+    subStyleHints: '样式偏好描述', subStyleHintsHint: '描述你期望的字幕样式变化规律，AI 会据此为每条字幕分配不同位置、颜色和字号', subStyleHintsPlaceholder: '强调词用红色大号字，普通叙述白色小字放底部',
     manuscriptText: '稿件正文', manuscriptPlaceholder: '粘贴你的文章、新闻稿、公众号文章等...',
     charCount: '字数', videoStyle: '视频风格', videoStylePlaceholder: '例如：明亮温暖的自然风光、清新的田园风光...',
     videoStyleLabel: '视频视觉风格', videoStyleHint: '描述你希望视频呈现的视觉风格，不填则由 AI 自动推断',
@@ -1346,6 +1423,11 @@ const T = {
     apiKeyPlaceholder: 'Enter Agnes API Key', apiKeyMasked: 'Configured (●●●)', save: 'Save',
     clear: 'Clear', clearConfirm: 'Are you sure you want to clear the configured API Key?', apiKeyFromEnv: 'Configured (env)',
     clearEnvHint: 'The API Key is set via environment variable AGNES_API_KEY and cannot be cleared from the UI.',
+    serverUrlTitle: 'Server URL', serverUrlSave: 'Save URL', serverUrlSaved: 'Server URL saved',
+    serverUrlPlaceholder: 'https://your-server.example.com (leave blank on this computer)',
+    serverUrlHint: 'Leave blank when using this page in a browser on the same computer. In the iPhone app, enter the public HTTPS address of your hosted backend.',
+    serverUrlInvalid: 'Enter a valid http(s) URL, or leave blank to use this site.',
+    serverUrlNeeded: 'Set the Server URL in API Key settings before generating a video.',
     workspaceTitle: 'Working Directory', workspaceNone: 'Not set', workspaceActive: 'Active', workspaceAdd: 'Add',
     workspacePathPlaceholder: 'Click "Browse" to select a directory', workspaceNamePlaceholder: 'Name (optional)',
     workspaceActivate: 'Activate', workspaceRemove: 'Remove', workspaceActiveBadge: 'Current',
@@ -1353,6 +1435,7 @@ const T = {
     workspaceListTitle: 'All Workspaces', workspaceListHint: 'Click "Activate" to switch the current working directory',
     // Ideas Generation
     tabIdeas: 'Idea Designer',
+    ideasResultTitle: 'Results',
     ideasTitle: 'Idea Designer',
     ideasKeywordLabel: 'Enter Keyword',
     ideasKeywordPlaceholder: 'e.g. Sci-Fi, Ancient Myth, Future City',
@@ -1389,11 +1472,11 @@ const T = {
     genEndFramesFromRef: 'Generate end frames from ref (i2i)', endFrameDesc: 'One end frame per scene, in order.',
     scene_: 'Scene', addEndFrame: '+ Add end frame',
     audioConfig: 'Audio Config', subtitleConfig: 'Subtitle Config', enableNarration: 'Enable narration', enableSubtitle: 'Enable subtitle',
-    voiceRole: 'Voice Role', speechRate: 'Speech Rate', rateNormal: 'Normal',
+    voiceRole: 'Voice Role', voiceXiaoxiao: 'Xiaoxiao (gentle female)', voiceYunyang: 'Yunyang (steady male)', voiceXiaoyi: 'Xiaoyi (lively female)', voiceYunxi: 'Yunxi (young male)', speechRate: 'Speech Rate', rateNormal: 'Normal', rateSlow: 'Slow', rateFast: 'Fast',
     subtitleStyle: 'Subtitle Style', subFont: 'Font', subColor: 'Color', subSize: 'Size', subPosition: 'Position', posBottom: 'Bottom', posTop: 'Top',
     subStrokeColor: 'Stroke Color', subStrokeWidth: 'Stroke Width', subBgColor: 'BG Color',
     subStyleMode: 'Style Mode', subStyleFixed: 'Fixed', subStyleLLM: 'AI Smart',
-    subStyleHints: 'Style Preferences', subStyleHintsHint: 'Describe how subtitles should vary in position, color, and size. AI will assign per-subtitle styles accordingly.',
+    subStyleHints: 'Style Preferences', subStyleHintsHint: 'Describe how subtitles should vary in position, color, and size. AI will assign per-subtitle styles accordingly.', subStyleHintsPlaceholder: 'Use large red type for emphasis; small white text at the bottom for narration',
     manuscriptText: 'Article Text', manuscriptPlaceholder: 'Paste your article, news, blog post...',
     charCount: 'Characters', videoStyle: 'Video Style', videoStylePlaceholder: 'e.g., bright natural scenery, fresh pastoral landscape...',
     videoStyleLabel: 'Video Visual Style', videoStyleHint: 'Describe the visual style. Leave blank to let AI infer automatically.',
@@ -2617,10 +2700,11 @@ const T = {
   },
 };
 
-let currentLang = 'zh';
+let currentLang = 'en';
 
 function t(key) {
   let val = (T[currentLang] && T[currentLang][key]);
+  if (val === undefined) val = (T['en'] && T['en'][key]);
   if (val === undefined) val = (T['zh'] && T['zh'][key]) || key;
   return val;
 }
@@ -2648,7 +2732,7 @@ function escapeAttr(s) {
 }
 
 function applyLanguage(lang) {
-  currentLang = lang || 'zh';
+  currentLang = (lang && T[lang]) ? lang : 'en';
   try { localStorage.setItem('lang', currentLang); } catch(e) {}
   document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : currentLang;
   document.getElementById('lang-selector').value = currentLang;
@@ -2658,6 +2742,11 @@ function applyLanguage(lang) {
   });
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
     el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+  document.querySelectorAll('[data-i18n-rate]').forEach(el => {
+    const key = el.dataset.i18nRate === 'slow' ? 'rateSlow' : 'rateFast';
+    const pct = el.value;
+    el.textContent = pct + ' (' + t(key) + ')';
   });
     // 更新"用户要求"和"视觉风格"默认值（仅在用户未修改时）
   const updateDefault = (inputId, i18nKey) => {
@@ -2733,11 +2822,14 @@ const STEPS = {
 // ═══════════════════════════════════════════════════
 
 (async function init() {
-  try { currentLang = localStorage.getItem('lang') || 'zh'; } catch(e) { currentLang = 'zh'; }
+  try {
+    const saved = localStorage.getItem('lang');
+    currentLang = (saved && T[saved]) ? saved : 'en';
+  } catch(e) { currentLang = 'en'; }
   applyLanguage(currentLang);
 
   try {
-    const r = await fetch('/api/config');
+    const r = await fetch(apiUrl('/api/config'));
     const d = await r.json();
     if (d.api_key) {
       setApiKeyConfiguredUI(d.source, d.can_clear);
@@ -2836,7 +2928,7 @@ async function generateIdeas() {
   formData.append('keyword', keyword);
 
   try {
-    const r = await fetch('/api/ideas/generate', { method: 'POST', body: formData });
+    const r = await fetch(apiUrl('/api/ideas/generate'), { method: 'POST', body: formData });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || '生成失败');
 
@@ -2999,7 +3091,7 @@ async function submitSimple() {
   if (endFile) form.append('end_frame_image', endFile);
 
   try {
-    const r = await fetch('/api/tasks/simple', { method: 'POST', body: form });
+    const r = await fetch(apiUrl('/api/tasks/simple'), { method: 'POST', body: form });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failCreate'));
     currentTaskType = 'simple';
@@ -3119,7 +3211,7 @@ async function submitCreative() {
   form.append('subtitle_bg_color', document.getElementById('c_sub_bg_color').value);
 
   try {
-    const r = await fetch('/api/tasks/creative', { method: 'POST', body: form });
+    const r = await fetch(apiUrl('/api/tasks/creative'), { method: 'POST', body: form });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failCreate'));
     currentTaskType = 'creative';
@@ -3168,7 +3260,7 @@ async function submitManuscript() {
   form.append('subtitle_bg_color', document.getElementById('m_sub_bg_color').value);
 
   try {
-    const r = await fetch('/api/tasks/manuscript', { method: 'POST', body: form });
+    const r = await fetch(apiUrl('/api/tasks/manuscript'), { method: 'POST', body: form });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failCreate'));
     currentTaskType = 'manuscript';
@@ -3223,7 +3315,7 @@ async function submitAnchor() {
   form.append('subtitle_bg_color', document.getElementById('a_sub_bg_color').value);
 
   try {
-    const r = await fetch('/api/tasks/anchor', { method: 'POST', body: form });
+    const r = await fetch(apiUrl('/api/tasks/anchor'), { method: 'POST', body: form });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failCreate'));
     currentTaskType = 'anchor';
@@ -3261,11 +3353,11 @@ async function submitImage() {
   if (refFile) form.append('reference_image', refFile);
 
   try {
-    const r = await fetch('/api/image/generate', { method: 'POST', body: form });
+    const r = await fetch(apiUrl('/api/image/generate'), { method: 'POST', body: form });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failCreate'));
 
-    document.getElementById('result-image').src = '/api/image/' + d.task_id;
+    document.getElementById('result-image').src = apiUrl('/api/image/' + d.task_id);
     document.getElementById('image-result').classList.remove('hidden');
     showToast(t('imgComplete'), 5000);
   } catch(e) {
@@ -3308,8 +3400,7 @@ const _WS_MAX_RETRIES = 5;
 
 function connectWS(taskId) {
   if (ws) { ws.close(); ws = null; }
-  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  ws = new WebSocket(proto + '//' + location.host + '/ws/' + taskId);
+  ws = new WebSocket(wsUrl('/ws/' + taskId));
 
   ws.onmessage = (e) => {
     const msg = JSON.parse(e.data);
@@ -3410,7 +3501,7 @@ function showResult(videoPath) {
   document.getElementById('result-area').classList.remove('hidden');
   if (videoPath && currentTaskId) {
     const v = document.getElementById('result-video');
-    v.src = '/api/video/' + currentTaskId;
+    v.src = apiUrl('/api/video/' + currentTaskId);
     console.log('[DEBUG showResult] video.src set to', v.src);
   } else {
     console.warn('[DEBUG showResult] SKIPPED setting src — videoPath or currentTaskId is falsy');
@@ -3423,7 +3514,7 @@ function showResult(videoPath) {
 
 async function autoReconnectRunningTask() {
   try {
-    const r = await fetch('/api/tasks');
+    const r = await fetch(apiUrl('/api/tasks'));
     const d = await r.json();
     const running = (d.tasks || []).find(t => t.status === 'running' || t.status === 'queued');
     if (running) {
@@ -3439,7 +3530,7 @@ async function autoReconnectRunningTask() {
 
 async function restoreProgressFromTask(taskId) {
   try {
-    const r = await fetch('/api/tasks/' + taskId);
+    const r = await fetch(apiUrl('/api/tasks/' + taskId));
     const state = await r.json();
     currentDirName = state.dir_name || taskId;
     currentTaskType = state.task_type || 'creative';
@@ -3477,7 +3568,7 @@ function markStepCompleted(stepKey) {
 async function loadTaskList() {
   const container = document.getElementById('task-list-container');
   try {
-    const r = await fetch('/api/tasks');
+    const r = await fetch(apiUrl('/api/tasks'));
     const d = await r.json();
     const tasks = d.tasks || [];
     if (!tasks.length) {
@@ -3518,7 +3609,7 @@ async function loadTaskList() {
 
 async function viewTask(taskId) {
   try {
-    const r = await fetch('/api/tasks/' + taskId);
+    const r = await fetch(apiUrl('/api/tasks/' + taskId));
     const state = await r.json();
     currentTaskType = state.task_type || 'creative';
     showTaskDetail(taskId, state);
@@ -3527,7 +3618,7 @@ async function viewTask(taskId) {
 
 async function viewRunningTask(taskId) {
   try {
-    const r = await fetch('/api/tasks/' + taskId);
+    const r = await fetch(apiUrl('/api/tasks/' + taskId));
     const state = await r.json();
     currentTaskType = state.task_type || 'creative';
   } catch(e) { currentTaskType = 'creative'; }
@@ -3539,12 +3630,12 @@ async function viewRunningTask(taskId) {
 
 async function resumeTask(taskId) {
   try {
-    const r = await fetch('/api/tasks/' + taskId + '/resume', { method: 'POST' });
+    const r = await fetch(apiUrl('/api/tasks/' + taskId + '/resume'), { method: 'POST' });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failResume'));
     // Determine task type from detail
     try {
-      const sr = await fetch('/api/tasks/' + taskId);
+      const sr = await fetch(apiUrl('/api/tasks/' + taskId));
       const st = await sr.json();
       currentTaskType = st.task_type || 'creative';
     } catch(e) { currentTaskType = 'creative'; }
@@ -3567,7 +3658,7 @@ async function stopTask() {
   const btn = document.getElementById('btn-stop');
   btn.disabled = true; btn.textContent = t('stopping');
   try {
-    const r = await fetch('/api/tasks/' + currentTaskId + '/stop', { method: 'POST' });
+    const r = await fetch(apiUrl('/api/tasks/' + currentTaskId + '/stop'), { method: 'POST' });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failStop'));
     showToast(t('stopped'), 4000);
@@ -3580,7 +3671,7 @@ async function stopTask() {
 async function stopTaskById(taskId) {
   if (!confirm(t('stopConfirmById'))) return;
   try {
-    const r = await fetch('/api/tasks/' + taskId + '/stop', { method: 'POST' });
+    const r = await fetch(apiUrl('/api/tasks/' + taskId + '/stop'), { method: 'POST' });
     const d = await r.json();
     if (!d.ok) throw new Error(d.detail || t('failStop'));
     showToast(t('stoppedById'), 3000);
@@ -3663,7 +3754,7 @@ function showTaskDetail(taskId, state) {
 
   if (state.final_video_file) {
     const v = document.getElementById('result-video');
-    v.src = '/api/video/' + taskId;
+    v.src = apiUrl('/api/video/' + taskId);
     console.log('[DEBUG showTaskDetail] video.src set to', v.src, '— result-area unhidden');
     document.getElementById('result-area').classList.remove('hidden');
   } else {
@@ -3837,7 +3928,7 @@ document.getElementById('apikey-save').onclick = async () => {
   if (!key) return alert(t('enterApiKey'));
   const form = new FormData();
   form.append('api_key', key);
-  const r = await fetch('/api/config', { method: 'POST', body: form });
+  const r = await fetch(apiUrl('/api/config'), { method: 'POST', body: form });
   if (r.ok) {
     setApiKeyConfiguredUI('config', true);
   }
@@ -3850,7 +3941,7 @@ document.getElementById('apikey-clear').onclick = async () => {
   }
   if (!confirm(t('clearConfirm'))) return;
   try {
-    const r = await fetch('/api/config', { method: 'DELETE' });
+    const r = await fetch(apiUrl('/api/config'), { method: 'DELETE' });
     if (r.ok) {
       resetApiKeyUI();
     } else {
@@ -3871,7 +3962,7 @@ async function toggleWatermark(el) {
   const form = new FormData();
   form.append('enabled', enabled);
   try {
-    const r = await fetch('/api/config/watermark', { method: 'POST', body: form });
+    const r = await fetch(apiUrl('/api/config/watermark'), { method: 'POST', body: form });
     if (r.ok) {
       document.querySelectorAll('.watermark-toggle').forEach(t => t.checked = enabled);
       showToast(enabled ? t('watermarkEnabled') : t('watermarkDisabled'));
@@ -3978,9 +4069,9 @@ function renderWorkspaces(workspaces, activePath, source) {
 
 async function refreshWorkspaces() {
   try {
-    const r = await fetch('/api/workspaces');
+    const r = await fetch(apiUrl('/api/workspaces'));
     const d = await r.json();
-    const cfgR = await fetch('/api/config');
+    const cfgR = await fetch(apiUrl('/api/config'));
     const cfg = await cfgR.json();
     renderWorkspaces(d.workspaces || [], d.active_workspace || '', cfg.working_dir_source || 'config');
   } catch(e) {}
@@ -3989,7 +4080,7 @@ async function refreshWorkspaces() {
 async function activateWorkspace(path) {
   const form = new FormData();
   form.append('path', path);
-  const r = await fetch('/api/workspaces/active', { method: 'POST', body: form });
+  const r = await fetch(apiUrl('/api/workspaces/active'), { method: 'POST', body: form });
   if (r.ok) {
     refreshWorkspaces();
   } else {
@@ -4002,7 +4093,7 @@ async function removeWorkspaceEntry(path) {
   if (!confirm(t('workspaceRemoveConfirm'))) return;
   const form = new FormData();
   form.append('path', path);
-  const r = await fetch('/api/workspaces', { method: 'DELETE', body: form });
+  const r = await fetch(apiUrl('/api/workspaces'), { method: 'DELETE', body: form });
   if (r.ok) {
     refreshWorkspaces();
   } else {
@@ -4016,7 +4107,7 @@ document.getElementById('workspace-browse').onclick = async () => {
   browseBtn.disabled = true;
   browseBtn.textContent = '...';
   try {
-    const r = await fetch('/api/workspaces/pick-directory');
+    const r = await fetch(apiUrl('/api/workspaces/pick-directory'));
     const d = await r.json();
     if (d.ok && d.path) {
       document.getElementById('workspace-path-input').value = d.path;
@@ -4036,7 +4127,7 @@ document.getElementById('workspace-add').onclick = async () => {
   const form = new FormData();
   form.append('path', path);
   form.append('name', name);
-  const r = await fetch('/api/workspaces', { method: 'POST', body: form });
+  const r = await fetch(apiUrl('/api/workspaces'), { method: 'POST', body: form });
   if (r.ok) {
     document.getElementById('workspace-path-input').value = '';
     document.getElementById('workspace-name-input').value = '';
@@ -4046,6 +4137,29 @@ document.getElementById('workspace-add').onclick = async () => {
     alert(d.detail || 'Failed');
   }
 };
+
+(function initServerUrlUi() {
+  const input = document.getElementById('server-url-input');
+  const btn = document.getElementById('server-url-save');
+  const status = document.getElementById('server-url-status');
+  if (!input || !btn) return;
+  input.value = getApiBase();
+  btn.addEventListener('click', () => {
+    const value = input.value.trim();
+    if (!setServerUrl(value)) {
+      if (status) status.textContent = t('serverUrlInvalid');
+      return;
+    }
+    input.value = getApiBase();
+    if (status) status.textContent = t('serverUrlSaved');
+  });
+})();
+
+if ('serviceWorker' in navigator && !isNativeApp()) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
 </script>
 
 </body>

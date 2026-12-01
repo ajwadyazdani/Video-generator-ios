@@ -22,3 +22,14 @@ __pycache__/
 dist/
 build/
 static/generated/
+
+# Capacitor / iOS wrapper (ios/ is generated on the macOS CI runner)
+node_modules/
+www/
+ios/
+*.ipa
+npm-debug.log
+.capacitor/
+
+# Local server log
+.server.log

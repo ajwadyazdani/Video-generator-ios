@@ -1,0 +1,151 @@
+name: Build unsigned iOS IPA
+
+# Builds an unsigned .ipa on a GitHub-hosted macOS runner for sideloading.
+# This workflow is not run automatically. Trigger it from the Actions tab
+# (Run workflow) on a fork or your own copy of the repo — do not need to
+# push to the upstream project.
+on:
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: "Optional public HTTPS URL of the Python backend. If set, the app WebView loads that site directly. If left empty, the UI is bundled and you enter the Server URL in the app."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm install
+
+      - name: Prepare Capacitor web assets
+        run: npm run prepare:www
+
+      - name: Point the WebView at a hosted backend (optional)
+        if: ${{ inputs.server_url != '' }}
+        env:
+          SERVER_URL: ${{ inputs.server_url }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          url = os.environ["SERVER_URL"].strip().rstrip("/")
+          if not url.startswith(("http://", "https://")):
+              raise SystemExit(f"server_url must be http(s), got: {url!r}")
+          cfg_path = pathlib.Path("capacitor.config.json")
+          cfg = json.loads(cfg_path.read_text())
+          cfg.setdefault("server", {})["url"] = url
+          cfg["server"]["cleartext"] = url.startswith("http://")
+          cfg_path.write_text(json.dumps(cfg, indent=2) + "\n")
+          native = pathlib.Path("www/native-config.js")
+          native.write_text(
+              "// Set at IPA build time from the workflow server_url input.\n"
+              f"window.AGNES_SERVER_URL = {url!r};\n"
+          )
+          # Keep the nested /static/ copy in sync
+          nested = pathlib.Path("www/static/native-config.js")
+          if nested.parent.exists():
+              nested.write_text(native.read_text())
+          print(f"Configured Capacitor server.url = {url}")
+          PY
+
+      - name: Add iOS platform and sync
+        run: |
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Allow cleartext HTTP (LAN / tunnels) in Info.plist
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          # Capacitor 7 default app Info.plist
+          candidates = list(Path("ios").rglob("Info.plist"))
+          print("Info.plist files:", [str(p) for p in candidates])
+          target = None
+          for p in candidates:
+              text = p.read_text(encoding="utf-8")
+              if "CFBundleIdentifier" in text or "CFBundleDisplayName" in text:
+                  # Prefer the app plist, not tests
+                  if "Tests" in str(p):
+                      continue
+                  target = p
+                  if p.parent.name == "App":
+                      break
+          if not target:
+              raise SystemExit("Could not find iOS App Info.plist")
+          text = target.read_text(encoding="utf-8")
+          if "NSAppTransportSecurity" not in text:
+              snippet = """	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+"""
+              text = text.replace("</dict>\n</plist>", snippet + "</dict>\n</plist>", 1)
+              target.write_text(text, encoding="utf-8")
+              print(f"Added NSAllowsArbitraryLoads to {target}")
+          else:
+              if "NSAllowsArbitraryLoads" not in text:
+                  text = text.replace(
+                      "<key>NSAppTransportSecurity</key>\n\t<dict>",
+                      "<key>NSAppTransportSecurity</key>\n\t<dict>\n\t\t<key>NSAllowsArbitraryLoads</key>\n\t\t<true/>",
+                      1,
+                  )
+                  target.write_text(text, encoding="utf-8")
+                  print(f"Inserted NSAllowsArbitraryLoads into {target}")
+              else:
+                  print(f"ATS already present in {target}")
+          PY
+
+      - name: Build unsigned Release .app
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER=""
+
+      - name: Package Payload/App.app into unsigned IPA
+        run: |
+          set -euo pipefail
+          APP=$(find build/DerivedData/Build/Products/Release-iphoneos -name '*.app' -maxdepth 1 | head -n 1)
+          if [ -z "$APP" ]; then
+            echo "No .app found under Release-iphoneos" >&2
+            find build/DerivedData/Build/Products -maxdepth 3 -print >&2 || true
+            exit 1
+          fi
+          echo "Packaging $APP"
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          (cd build/ipa && zip -r -y ../../AgnesVideo-unsigned.ipa Payload)
+          ls -lh AgnesVideo-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: AgnesVideo-unsigned-ipa
+          path: AgnesVideo-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14

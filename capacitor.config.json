@@ -1,0 +1,15 @@
+{
+  "appId": "com.uglylee.freevideogenerator",
+  "appName": "Agnes Video",
+  "webDir": "www",
+  "server": {
+    "cleartext": true,
+    "iosScheme": "https"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "preferredContentMode": "mobile",
+    "backgroundColor": "#ffffff",
+    "allowsLinkPreview": false
+  }
+}

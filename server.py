@@ -28,6 +28,7 @@ from datetime import datetime
 from typing import Dict, List, Optional, Union
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Form, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
 
@@ -223,6 +224,16 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Agnes Video Generator", lifespan=lifespan)
 
+# Allow the Capacitor iOS app (and any hosted WebView) to call this backend
+# when the UI is not served from the same origin. The app does not use cookies.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 def get_upload_dir() -> str:
     """返回当前激活工作目录下的 uploads 子目录。"""
     return os.path.join(get_working_dir(), "uploads")
@@ -283,6 +294,25 @@ async def root():
     if os.path.exists(index_path):
         return FileResponse(index_path)
     return {"message": "Agnes Video Generator API"}
+
+
+@app.get("/manifest.webmanifest")
+async def pwa_manifest():
+    path = os.path.join(static_dir, "manifest.webmanifest")
+    return FileResponse(path, media_type="application/manifest+json")
+
+
+@app.get("/sw.js")
+async def pwa_service_worker():
+    path = os.path.join(static_dir, "sw.js")
+    return FileResponse(
+        path,
+        media_type="application/javascript",
+        headers={
+            "Cache-Control": "no-cache",
+            "Service-Worker-Allowed": "/",
+        },
+    )
 
 
 # ═══════════════════════════════════════════════════
